@@ -256,23 +256,6 @@ label{display:block;color:var(--muted);font-size:13px}
     <!-- VISTA: CREAR / CONFIGURAR (SOLO ADMINISTRADORES) -->
     <section id="view-setup" class="hidden admin-only">
       <div class="card">
-        <h2>Configuración del equipo y del partido</h2>
-        <label>Nombre de nuestro equipo</label>
-        <div class="row">
-          <input id="homeInput" placeholder="Nombre de nuestro equipo" style="margin:0">
-          <button id="saveHome" style="flex:0 0 auto">Guardar nombre</button>
-        </div>
-        <p class="hint">Pulsa Guardar nombre para aplicar el cambio en el marcador y en los próximos partidos.</p>
-
-        <h3>Plantilla de jugadores <span class="pill" id="rosterCount">0 / 25</span></h3>
-        <div id="roster" class="list"></div>
-        <div class="row" style="margin-top:12px">
-          <input id="newPlayer" placeholder="Nombre del jugador" style="margin:0">
-          <button id="addPlayer" style="flex:0 0 auto">Añadir jugador</button>
-        </div>
-        <p class="hint">Edita el nombre directamente, convoca/desconvoca o usa ↑ / ↓ para cambiar el orden (se refleja en el partido). Máximo 25 jugadores.</p>
-
-        <hr>
         <h2>Preparar próximo partido</h2>
         <label>Equipo visitante</label>
         <input id="awayInput" placeholder="Nombre del equipo rival">
@@ -302,8 +285,33 @@ label{display:block;color:var(--muted);font-size:13px}
             <label>Minutos por parte</label>
             <input id="matchDuration" type="number" min="1" max="180" value="25">
           </div>
+          <div>
+            <label>Número de jugadores por equipo</label>
+            <select id="matchPlayersPerTeam">
+              <option value="5">5</option>
+              <option value="7">7</option>
+              <option value="11">11</option>
+            </select>
+          </div>
         </div>
         <button id="prepareMatch">Guardar y preparar partido</button>
+
+        <hr>
+        <h2>Configuración del equipo</h2>
+        <label>Nombre de nuestro equipo</label>
+        <div class="row">
+          <input id="homeInput" placeholder="Nombre de nuestro equipo" style="margin:0">
+          <button id="saveHome" style="flex:0 0 auto">Guardar nombre</button>
+        </div>
+        <p class="hint">Pulsa Guardar nombre para aplicar el cambio en el marcador y en los próximos partidos.</p>
+
+        <h3>Plantilla de jugadores <span class="pill" id="rosterCount">0 / 25</span></h3>
+        <div id="roster" class="list"></div>
+        <div class="row" style="margin-top:12px">
+          <input id="newPlayer" placeholder="Nombre del jugador" style="margin:0">
+          <button id="addPlayer" style="flex:0 0 auto">Añadir jugador</button>
+        </div>
+        <p class="hint">Edita el nombre directamente, convoca/desconvoca o usa ↑ / ↓ para cambiar el orden (se refleja en el partido). Máximo 25 jugadores.</p>
       </div>
     </section>
 
@@ -417,6 +425,7 @@ const DEFAULT_FB_URL="https://temporizador-real-default-rtdb.firebaseio.com";
 const MAIN_ADMIN_ID="admin_root";
 const ADMIN_USER="davidpr";
 const ADMIN_PASS="DPR123";
+const MAX_ROSTER_PLAYERS=25;
 
 const EYE_OPEN=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const EYE_CLOSED=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
@@ -478,6 +487,12 @@ function createGuestSession(){
   };
 }
 
+function normalizePlayersPerTeam(val){
+  const n=Number(val);
+  if(n===7 || n===11) return n;
+  return 5;
+}
+
 let db={
   users:[getMainAdminUser()],
   requests:[],
@@ -491,6 +506,7 @@ let db={
   matchVenue:"",
   periods:2,
   duration:25,
+  playersPerTeam:5,
   period:1,
   baseElapsed:0,
   startedAt:null,
@@ -514,6 +530,7 @@ function isPlayerCalledUp(player){
 
 function syncCalledUpWithPlayers(){
   if(!Array.isArray(db.players)) db.players=[];
+  db.playersPerTeam=normalizePlayersPerTeam(db.playersPerTeam);
   if(!db.calledUp || typeof db.calledUp!=="object") db.calledUp={};
   const nextCalled={};
   db.players.forEach(p=>{
@@ -521,7 +538,7 @@ function syncCalledUpWithPlayers(){
   });
   db.calledUp=nextCalled;
   if(Array.isArray(db.onField)){
-    db.onField=db.onField.filter(p=>db.players.includes(p) && nextCalled[p]!==false);
+    db.onField=db.onField.filter(p=>db.players.includes(p) && nextCalled[p]!==false).slice(0, db.playersPerTeam);
   }
 }
 
@@ -581,6 +598,7 @@ try{
   let saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||localStorage.getItem("marcadorFC_v2"));
   if(saved){
     db={...db,...saved};
+    db.playersPerTeam=normalizePlayersPerTeam(db.playersPerTeam);
     db.users=normalizeUsers(db.users);
     db.requests=normalizeRequests(db.requests, db.users);
     db.connections=Array.isArray(saved.connections)?saved.connections:[];
@@ -791,6 +809,7 @@ function applyRemoteState(remote, forceApply=false){
     db={
       ...db,
       ...remote,
+      playersPerTeam:remote.playersPerTeam!==undefined ? normalizePlayersPerTeam(remote.playersPerTeam) : normalizePlayersPerTeam(db.playersPerTeam),
       period:remote.period ?? 1,
       baseElapsed:remote.baseElapsed ?? 0,
       startedAt:remote.startedAt ?? null,
@@ -912,6 +931,7 @@ function connectFirebaseStream(){
 }
 
 function persist(skipRemote=false){
+  db.playersPerTeam=normalizePlayersPerTeam(db.playersPerTeam);
   db.users=normalizeUsers(db.users);
   db.requests=normalizeRequests(db.requests, db.users);
   const now=Date.now();
@@ -1146,6 +1166,7 @@ document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>switchView(b.d
 
 // RENDERIZADO GENERAL
 function render(){
+  db.playersPerTeam=normalizePlayersPerTeam(db.playersPerTeam);
   db.users=normalizeUsers(db.users);
   db.requests=normalizeRequests(db.requests, db.users);
 
@@ -1206,8 +1227,11 @@ function render(){
   if(document.activeElement!==$("matchVenue")) $("matchVenue").value=db.matchVenue||"";
   if(document.activeElement!==$("matchPeriods")) $("matchPeriods").value=db.periods;
   if(document.activeElement!==$("matchDuration")) $("matchDuration").value=db.duration;
+  if(document.activeElement!==$("matchPlayersPerTeam")) $("matchPlayersPerTeam").value=String(db.playersPerTeam);
 
-  $("rosterCount").textContent=db.players.length+" / 25";
+  $("rosterCount").textContent=db.players.length+" / "+MAX_ROSTER_PLAYERS;
+  $("addPlayer").disabled=db.players.length>=MAX_ROSTER_PLAYERS;
+
   const activeEditInp=document.activeElement && document.activeElement.matches && document.activeElement.matches("[data-rename-player]");
   if(!activeEditInp){
     $("roster").innerHTML=db.players.map((p,i)=>{
@@ -1335,8 +1359,9 @@ $("clearConnectionsBtn").onclick=()=>{
 $("startBtn").onclick=()=>{
   if(!canEditLive())return;
   if(!db.away) return alert("Introduce el equipo visitante en Crear / configurar.");
+  const reqPlayers=normalizePlayersPerTeam(db.playersPerTeam);
   if(db.phase==="pending"||db.phase==="ready"){
-    if(db.onField.length<5) return alert("Para iniciar el partido debe haber al menos 5 jugadores en el campo.");
+    if(db.onField.length<reqPlayers) return alert("Debe haber "+reqPlayers+" jugadores en el campo para iniciar el partido.");
     db.phase="playing";
     db.playerMinutes={};
     const cleanLineup=db.onField.map(p=>stripPlayerNumber(p)).join(", ");
@@ -1356,7 +1381,8 @@ $("breakBtn").onclick=()=>{
 $("secondBtn").onclick=()=>{
   if(!canEditLive())return;
   if(db.phase!=="break")return;
-  if(db.onField.length<5) return alert("Para iniciar el segundo tiempo debe haber al menos 5 jugadores en el campo.");
+  const reqPlayers=normalizePlayersPerTeam(db.playersPerTeam);
+  if(db.onField.length<reqPlayers) return alert("Debe haber "+reqPlayers+" jugadores en el campo para iniciar el segundo tiempo.");
   db.period=2;
   db.baseElapsed=0;
   db.startedAt=null;
@@ -1465,12 +1491,16 @@ function togglePlayerOnField(rawPlayer){
   const atHalfTime=db.phase==="break";
   const currentSec=getElapsedSeconds();
   const cleanName=stripPlayerNumber(p);
+  const maxOnField=normalizePlayersPerTeam(db.playersPerTeam);
 
   if(db.onField.includes(p)){
     db.onField=db.onField.filter(x=>x!==p);
     if(db.running) closePlayerStints([p], currentSec);
     if(!beforeKickoff && !atHalfTime && db.phase==="playing") note("Cambio: "+cleanName+" sale del campo");
   }else{
+    if(db.onField.length>=maxOnField){
+      return alert("Solo puede haber "+maxOnField+" jugadores en el campo a la vez.");
+    }
     db.onField.push(p);
     if(db.running) openPlayerStints([p], currentSec);
     if(!beforeKickoff && !atHalfTime && db.phase==="playing") note("Cambio: "+cleanName+" entra al campo");
@@ -1485,11 +1515,25 @@ $("lineupAdmin").addEventListener("click",e=>{
   togglePlayerOnField(decodeURIComponent(b.dataset.togglePlayer));
 });
 
+$("matchPlayersPerTeam").onchange=()=>{
+  if(!isAdmin())return;
+  const nextLimit=normalizePlayersPerTeam($("matchPlayersPerTeam").value);
+  db.playersPerTeam=nextLimit;
+  if(Array.isArray(db.onField) && db.onField.length>nextLimit){
+    const currentSec=getElapsedSeconds();
+    const removed=db.onField.slice(nextLimit);
+    db.onField=db.onField.slice(0, nextLimit);
+    if(db.running) closePlayerStints(removed, currentSec);
+  }
+  persist();
+  render();
+};
+
 $("addPlayer").onclick=()=>{
   if(!isAdmin())return;
   const p=$("newPlayer").value.trim();
   if(!p)return;
-  if(db.players.length>=25) return alert("La plantilla admite un máximo de 25 jugadores.");
+  if(db.players.length>=MAX_ROSTER_PLAYERS) return alert("La plantilla admite un máximo de "+MAX_ROSTER_PLAYERS+" jugadores.");
   if(db.players.some(x=>x.toLowerCase()===p.toLowerCase())) return alert("Ese jugador ya está en la plantilla.");
   db.players.push(p);
   db.calledUp=db.calledUp||{};
@@ -1608,12 +1652,14 @@ $("prepareMatch").onclick=()=>{
   const away=$("awayInput").value.trim();
   if(!away) return alert("Escribe el nombre del equipo visitante.");
   if(db.running) return alert("Detén el partido actual antes de preparar otro.");
+  const nextLimit=normalizePlayersPerTeam($("matchPlayersPerTeam").value);
   db.away=away;
   db.matchDate=$("matchDate").value.trim();
   db.matchTime=formatMatchTime($("matchTime").value);
   db.matchVenue=$("matchVenue").value.trim();
   db.periods=+$("matchPeriods").value;
   db.duration=Math.max(1,+$("matchDuration").value||25);
+  db.playersPerTeam=nextLimit;
   db.period=1;
   db.baseElapsed=0;
   db.startedAt=null;
