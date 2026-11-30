@@ -33,6 +33,7 @@ button.danger{background:#542a2a;color:#ffe8e8}
 button.conv-btn.is-called{background:#1f6f3b;color:#f3fff6;border:1px solid #56c97a}
 button.conv-btn.is-uncalled{background:#7a2424;color:#fff3f3;border:1px solid #e06363}
 button.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 10px;min-height:auto}
 input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0b0d10;color:var(--white);margin:6px 0 14px}
 input[type="date"],input[type="time"]{color-scheme:dark}
 label{display:block;color:var(--muted);font-size:13px}
@@ -67,17 +68,24 @@ label{display:block;color:var(--muted);font-size:13px}
 .player-btn.off-field{background:#7a2424;color:#fff3f3;border:1px solid #e06363}
 .player-btn.uncalled{background:#262930;color:#8e939d;border:1px solid #3c414b;cursor:not-allowed;opacity:.68}
 .player-btn.uncalled:hover{filter:none;transform:none}
+.viewer-lineup-grid{display:flex;flex-wrap:wrap;gap:7px}
+.viewer-num-chip{min-width:46px;height:42px;padding:0 11px;border-radius:9px;font-size:17px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;user-select:none;pointer-events:none}
+.viewer-num-chip.on-field{background:#1f6f3b;color:#f3fff6;border:1px solid #56c97a}
+.viewer-num-chip.off-field{background:#7a2424;color:#fff3f3;border:1px solid #e06363}
+.viewer-num-chip.uncalled{background:#262930;color:#8e939d;border:1px solid #3c414b;opacity:.68}
 .item{padding:11px 12px;background:#0c0e11;border:1px solid var(--line);border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .item small{color:var(--muted)}
+.roster-name-input{margin:0;padding:8px 10px;min-width:160px;flex:1}
 .pill{font-size:11px;border-radius:30px;padding:4px 9px;background:#352a16;color:var(--accent2);white-space:nowrap;font-weight:700}
 .pill.green{background:#1b3822;color:var(--green)}
 .pill.gray{background:#252830;color:var(--muted)}
-.timeline{position:relative;padding-left:18px}
+.timeline{position:relative;padding-left:18px;font-size:16px;line-height:1.45}
 .timeline:before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:2px;background:#51401f}
-.event{position:relative;padding:0 0 15px 10px}
-.event:before{content:"";position:absolute;left:-17px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
+.event{position:relative;padding:0 0 15px 10px;font-size:16px}
+.event:before{content:"";position:absolute;left:-17px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
 .event:last-child{padding-bottom:0}
 .event b{color:var(--accent2)}
+.event-body{white-space:pre-line;display:block;margin-top:2px}
 .modal{position:fixed;inset:0;z-index:20;background:#000b;display:grid;place-items:center;padding:18px}
 .modal-box{width:min(100%,420px);background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 18px 60px #0009}
 .modal-box .row{margin-top:8px}
@@ -107,15 +115,17 @@ label{display:block;color:var(--muted);font-size:13px}
 
 <header>
   <div class="brand">⚽ MARCADOR <b>FC</b> <span id="syncBadge" class="pill gray" title="Estado de sincronización"><span class="sync-dot" id="syncDot"></span><span id="syncText">Local</span></span></div>
-  <div class="row" style="flex:0 0 auto;align-items:center;flex-wrap:nowrap">
-    <span id="who" class="muted" style="font-size:13px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+  <div class="row" style="flex:0 0 auto;align-items:center;flex-wrap:nowrap;gap:8px">
+    <button id="openLoginBtn" class="secondary sm icon-btn" title="Iniciar sesión" aria-label="Iniciar sesión">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </button>
     <button id="logout" class="secondary sm hidden">Salir</button>
   </div>
 </header>
 
 <main>
   <!-- AUTENTICACIÓN -->
-  <section id="auth">
+  <section id="auth" class="hidden">
     <div class="card" style="max-width:470px;margin:4vh auto">
       <div style="text-align:center;padding:10px 0 20px">
         <div style="font-size:42px">⚽</div>
@@ -162,13 +172,13 @@ label{display:block;color:var(--muted);font-size:13px}
   </section>
 
   <!-- APLICACIÓN PRINCIPAL -->
-  <section id="app" class="hidden">
+  <section id="app">
     <div class="row" style="justify-content:space-between;margin-bottom:17px">
       <div>
         <h1 id="panelTitle">Nuestro equipo</h1>
         <p class="muted" id="panelSubtitle">Seguimiento en directo</p>
       </div>
-      <span id="rolePill" class="pill" style="flex:0 0 auto">ADMINISTRADOR</span>
+      <span id="rolePill" class="pill" style="flex:0 0 auto">INVITADO</span>
     </div>
 
     <div class="tabs">
@@ -224,14 +234,17 @@ label{display:block;color:var(--muted);font-size:13px}
               </div>
             </div>
           </div>
+        </div>
 
+        <div id="fieldPlayersSection">
           <hr>
-          <h2>Jugadores de nuestro equipo</h2>
-          <div id="lineupAdmin" class="lineup-grid"></div>
+          <h2>Jugadores en el campo</h2>
+          <div id="lineupAdmin" class="lineup-grid live-editor-only"></div>
+          <div id="lineupViewer" class="viewer-lineup-grid"></div>
         </div>
 
         <hr>
-        <h2>Línea de tiempo del partido</h2>
+        <h2>Línea de tiempo</h2>
         <div id="timeline" class="timeline"><span class="muted">Todavía no hay acontecimientos.</span></div>
 
         <div class="footer-actions admin-only" id="liveBottomActions">
@@ -257,7 +270,7 @@ label{display:block;color:var(--muted);font-size:13px}
           <input id="newPlayer" placeholder="Nombre del jugador" style="margin:0">
           <button id="addPlayer" style="flex:0 0 auto">Añadir jugador</button>
         </div>
-        <p class="hint">La plantilla se conserva para los siguientes partidos. Máximo 25 jugadores.</p>
+        <p class="hint">Edita el nombre directamente, convoca/desconvoca o usa ↑ / ↓ para cambiar el orden (se refleja en el partido). Máximo 25 jugadores.</p>
 
         <hr>
         <h2>Preparar próximo partido</h2>
@@ -353,22 +366,13 @@ label{display:block;color:var(--muted);font-size:13px}
       </div>
     </section>
 
-    <!-- VISTA: ESTADÍSTICAS (SOLO ADMINISTRADORES) -->
+    <!-- VISTA: ESTADÍSTICAS (SOLO ADMINISTRADORES - CONEXIONES) -->
     <section id="view-stats" class="hidden admin-only">
-      <div class="card">
-        <h2>Estadísticas del partido en vivo</h2>
-        <div class="stats-grid" id="liveStats"></div>
-      </div>
-      <div class="card">
-        <h2>Estadísticas acumuladas de la temporada</h2>
-        <p class="hint">Datos calculados a partir de todos los partidos finalizados en el historial.</p>
-        <div class="stats-grid" id="seasonStats"></div>
-      </div>
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:12px">
           <div>
-            <h2 style="margin:0">Registro de conexiones</h2>
-            <p class="hint" style="margin:4px 0 0">Quién se ha conectado, su rol y la hora de cada acceso.</p>
+            <h2 style="margin:0">Estadísticas de conexiones</h2>
+            <p class="hint" style="margin:4px 0 0">Cuántos se han conectado, quiénes eran y la hora de cada acceso.</p>
           </div>
           <span class="pill" id="connectionsCount" style="flex:0 0 auto">0 conexiones</span>
         </div>
@@ -463,6 +467,17 @@ function roleLabel(role, isGuest=false){
   return "USUARIO";
 }
 
+function createGuestSession(){
+  return {
+    id:"guest_session",
+    isGuest:true,
+    name:"Invitado",
+    email:"invitado@marcador.fc",
+    role:"viewer",
+    approved:true
+  };
+}
+
 let db={
   users:[getMainAdminUser()],
   requests:[],
@@ -513,23 +528,53 @@ function syncCalledUpWithPlayers(){
 function normalizeUsers(list){
   const legacyIds=["davidpr","davidpr@marcador.fc","davidperez@elgofondedavid.com","admin@marcador.fc"];
   const rawList=Array.isArray(list)?list:(list && typeof list==="object"?Object.values(list):[]);
-  const mapped=rawList.filter(Boolean).map(u=>{
+  const seenEmails=new Set();
+  const mapped=[];
+  rawList.filter(Boolean).forEach(u=>{
     const checkStr=String(u.username||u.email||u.name||"").toLowerCase().trim();
     if(isMainAdminAccount(u) || legacyIds.includes(checkStr)){
-      return getMainAdminUser(u.isRootAdmin ? u.name : "DavidPR");
+      if(!seenEmails.has("__root__")){
+        seenEmails.add("__root__");
+        mapped.unshift(getMainAdminUser(u.isRootAdmin ? u.name : "DavidPR"));
+      }
+      return;
     }
-    const em=String(u.email||(checkStr.includes("@")?checkStr:checkStr+"@marcador.fc")).trim();
-    return {
+    const em=String(u.email||(checkStr.includes("@")?checkStr:checkStr+"@marcador.fc")).trim().toLowerCase();
+    if(!em || seenEmails.has(em)) return;
+    seenEmails.add(em);
+    mapped.push({
       name:fallbackUserName(em, u.name),
       email:em,
       password:u.password!==undefined && u.password!==null ? String(u.password) : "",
       role:normalizeRole(u.role),
       approved:u.approved!==false
-    };
+    });
   });
-  const hasMain=mapped.some(u=>isMainAdminAccount(u));
-  if(!hasMain) mapped.unshift(getMainAdminUser());
+  if(!seenEmails.has("__root__")) mapped.unshift(getMainAdminUser());
   return mapped;
+}
+
+function normalizeRequests(list, registeredUsers=[]){
+  const rawList=Array.isArray(list)?list:(list && typeof list==="object"?Object.values(list):[]);
+  const registeredEmails=new Set(
+    registeredUsers
+      .filter(u=>!isMainAdminAccount(u))
+      .map(u=>String(u.email||"").toLowerCase().trim())
+      .filter(Boolean)
+  );
+  const seenReqEmails=new Set();
+  const clean=[];
+  rawList.filter(Boolean).forEach(r=>{
+    const em=String(r.email||"").trim().toLowerCase();
+    if(!em || registeredEmails.has(em) || seenReqEmails.has(em)) return;
+    seenReqEmails.add(em);
+    clean.push({
+      name:fallbackUserName(em, r.name),
+      email:em,
+      password:r.password!==undefined && r.password!==null ? String(r.password) : ""
+    });
+  });
+  return clean;
 }
 
 try{
@@ -537,6 +582,7 @@ try{
   if(saved){
     db={...db,...saved};
     db.users=normalizeUsers(db.users);
+    db.requests=normalizeRequests(db.requests, db.users);
     db.connections=Array.isArray(saved.connections)?saved.connections:[];
     syncCalledUpWithPlayers();
     if(typeof saved.elapsed==="number" && saved.baseElapsed===undefined) db.baseElapsed=saved.elapsed;
@@ -553,6 +599,7 @@ let isPushingFirebase=false;
 let lastLocalMutationAt=0;
 let pushTimer=null;
 let hasLoadedRemote=false;
+let processingRequestIndex=null;
 
 function saveSession(){
   try{
@@ -595,13 +642,72 @@ function splitPlayerLabel(label){
   }
   return {num:"", name:str};
 }
+function stripPlayerNumber(label){
+  const str=String(label??"").trim();
+  return str.replace(/^\d+(?:[\s.\-–—:]+)?/,"").trim() || str;
+}
+function formatScoreLine(){
+  const homeTeam=String(db.home || "Nuestro equipo").trim();
+  const awayTeam=String(db.away || "Equipo visitante").trim();
+  const hs=Number(db.homeScore ?? 0);
+  const as=Number(db.awayScore ?? 0);
+  return `${homeTeam} ${hs} – ${as} ${awayTeam}`;
+}
+function formatTimelineText(rawText){
+  let txt=String(rawText??"");
+  txt=txt.replace(/(Alineación inicial:)\s*\n?\s*([^\n]*)/g,(_, prefix, listStr)=>{
+    const cleanList=listStr.trim() ? listStr.split(",").map(item=>stripPlayerNumber(item)).filter(Boolean).join(", ") : "";
+    return cleanList ? `${prefix} ${cleanList}` : prefix;
+  });
+  txt=txt.replace(/(Jugadores que inician:)\s*\n?\s*([^\n]*)/g,(_, prefix, listStr)=>{
+    const cleanList=listStr.trim() ? listStr.split(",").map(item=>stripPlayerNumber(item)).filter(Boolean).join(", ") : "";
+    return cleanList ? `${prefix} ${cleanList}` : prefix;
+  });
+  txt=txt.replace(/\b(?:Cambio:\s*)?(\d+(?:[\s.\-–—:]+))([^\s,.\n]+(?:\s+[^\s,.\n]+)*)/g,(full, numPrefix, rest)=>{
+    if(/^\d+['’]/.test(full)) return full;
+    return rest.trim();
+  });
+  return txt;
+}
+function formatEventHtml(e){
+  const min=e.minute ?? Math.floor((e.elapsed||0)/60);
+  const clockTime=e.time || e.date || "--:--";
+  const partLabel=e.period===1?"1.ª parte":"2.ª parte";
+  const header='<b>'+esc(clockTime)+' - '+min+'\'</b> <small class="muted">('+partLabel+')</small>';
+  if(e.kind==="goalHome"){
+    const scorerName=stripPlayerNumber(e.player||"");
+    return header+'<span class="event-body"><strong>Gooooool de '+esc(scorerName)+'</strong></span>';
+  }
+  if(e.kind==="break"){
+    return header+'<span class="event-body">Descanso\n'+esc(formatScoreLine())+'</span>';
+  }
+  if(e.kind==="finish"){
+    return header+'<span class="event-body">Finaliza el partido\n'+esc(formatScoreLine())+'</span>';
+  }
+  const bodyText=formatTimelineText(e.text||"");
+  return header+'<span class="event-body">'+esc(bodyText)+'</span>';
+}
 function nowTimeStr(){return new Date().toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}
 function nowDateTimeStr(){return new Date().toLocaleString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})}
 function isAdmin(){return Boolean(me && normalizeRole(me.role)==="admin")}
 function canEditLive(){return Boolean(me && ["admin","narrador"].includes(normalizeRole(me.role)))}
+function showExitButton(){return Boolean(me && !me.isGuest && canEditLive())}
 
-function recordConnection(){
+async function recordConnection(){
   if(!me) return;
+  if(fbUrl && !isSyncingRemote){
+    try{
+      const res=await fetch(`${fbUrl}/marcador_fc_state.json?t=${Date.now()}`,{cache:"no-store"});
+      if(res.ok){
+        const latest=await res.json();
+        if(isRootMatchState(latest)){
+          const remoteConns=Array.isArray(latest.connections)?latest.connections:[];
+          const localConns=Array.isArray(db.connections)?db.connections:[];
+          db.connections=remoteConns.length>=localConns.length ? remoteConns : localConns;
+        }
+      }
+    }catch(e){}
+  }
   const label=me.isGuest ? "Invitado" : fallbackUserName(me.email, me.name);
   const detail=(!me.isGuest && me.email && me.email.toLowerCase()!==label.toLowerCase()) ? me.email : "";
   db.connections=Array.isArray(db.connections)?db.connections:[];
@@ -612,7 +718,15 @@ function recordConnection(){
     at:nowDateTimeStr()
   });
   if(db.connections.length>100) db.connections=db.connections.slice(0,100);
-  persist();
+  const now=Math.max(Date.now(), (db.updatedAt||0)+1);
+  db.updatedAt=now;
+  lastLocalMutationAt=now;
+  hasLoadedRemote=true;
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(db));
+  if(fbUrl){
+    await pushToFirebase();
+  }
+  render();
 }
 
 function getElapsedSeconds(){
@@ -658,8 +772,8 @@ function isRootMatchState(obj){
 
 function applyRemoteState(remote, forceApply=false){
   if(!isRootMatchState(remote)) return;
-  if(!forceApply && (isPushingFirebase || (Date.now() - lastLocalMutationAt) < 900)) return;
-  if(forceApply || !hasLoadedRemote || (remote.updatedAt||0) > (db.updatedAt||0)){
+  if(!forceApply && (isPushingFirebase || (Date.now() - lastLocalMutationAt) < 1200)) return;
+  if(forceApply || !hasLoadedRemote || (remote.updatedAt||0) >= (db.updatedAt||0)){
     hasLoadedRemote=true;
     isSyncingRemote=true;
     const nextPhase=remote.phase || "pending";
@@ -669,6 +783,10 @@ function applyRemoteState(remote, forceApply=false){
     const mergedCalledUp=(remote.calledUp && typeof remote.calledUp==="object" && !Array.isArray(remote.calledUp))
       ? {...db.calledUp, ...remote.calledUp}
       : db.calledUp;
+
+    const remoteConns=Array.isArray(remote.connections)?remote.connections:[];
+    const localConns=Array.isArray(db.connections)?db.connections:[];
+    const chosenConns=remoteConns.length>=localConns.length ? remoteConns : localConns;
 
     db={
       ...db,
@@ -686,7 +804,8 @@ function applyRemoteState(remote, forceApply=false){
       goals:Array.isArray(remote.goals)?remote.goals:[],
       timeline:Array.isArray(remote.timeline)?remote.timeline:[],
       history:Array.isArray(remote.history)?remote.history:[],
-      connections:Array.isArray(remote.connections)?remote.connections:(Array.isArray(db.connections)?db.connections:[])
+      connections:chosenConns,
+      updatedAt:Math.max(remote.updatedAt||0, db.updatedAt||0)
     };
     if(isClearedState){
       db.baseElapsed=0;
@@ -698,7 +817,7 @@ function applyRemoteState(remote, forceApply=false){
       db.timeline=[];
     }
     db.users=normalizeUsers(db.users);
-    db.requests=Array.isArray(db.requests)?db.requests:[];
+    db.requests=normalizeRequests(db.requests, db.users);
     db.players=Array.isArray(db.players)?db.players:[];
     syncCalledUpWithPlayers();
     localStorage.setItem(STORAGE_KEY,JSON.stringify(db));
@@ -717,9 +836,6 @@ function applyRemoteState(remote, forceApply=false){
         }
       }
       saveSession();
-      $("auth").classList.add("hidden");
-      $("app").classList.remove("hidden");
-      $("logout").classList.remove("hidden");
       applyRoleUI();
     }
     ensureTicker();
@@ -796,6 +912,8 @@ function connectFirebaseStream(){
 }
 
 function persist(skipRemote=false){
+  db.users=normalizeUsers(db.users);
+  db.requests=normalizeRequests(db.requests, db.users);
   const now=Date.now();
   db.updatedAt=now;
   lastLocalMutationAt=now;
@@ -809,14 +927,15 @@ function persist(skipRemote=false){
   }
 }
 
-function note(t, minuteOverride=null, shouldPersist=true){
+function note(t, minuteOverride=null, shouldPersist=true, extra={}){
   const minute=minuteOverride===null ? matchMinute() : Number(minuteOverride);
   db.timeline.unshift({
     text:t,
     period:db.period,
     elapsed:getElapsedSeconds(),
     minute,
-    time:nowTimeStr()
+    time:nowTimeStr(),
+    ...extra
   });
   if(shouldPersist){
     persist();
@@ -894,7 +1013,7 @@ function clearActiveMatchData(){
   render();
 }
 
-// AUTENTICACIÓN
+// AUTENTICACIÓN Y NAVEGACIÓN DE SESIÓN
 function setAuth(tab){
   document.querySelectorAll("[data-auth]").forEach(b=>b.classList.toggle("active",b.dataset.auth===tab));
   $("loginForm").classList.toggle("hidden",tab!=="login");
@@ -904,6 +1023,14 @@ function setAuth(tab){
 document.querySelectorAll("[data-auth]").forEach(b=>b.onclick=()=>setAuth(b.dataset.auth));
 function authMsg(t,bad=false){$("authMsg").innerHTML='<div class="notice '+(bad?"err":"")+'">'+esc(t)+'</div>'}
 function isValidEmail(e){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)}
+
+function openAuthScreen(){
+  $("app").classList.add("hidden");
+  $("auth").classList.remove("hidden");
+  $("authMsg").innerHTML="";
+}
+
+$("openLoginBtn").onclick=()=>openAuthScreen();
 
 function findMatchingUser(idInput, pass){
   return db.users.find(x=>{
@@ -917,16 +1044,8 @@ function findMatchingUser(idInput, pass){
 }
 
 $("guestBtn").onclick=async ()=>{
-  me={
-    id:"guest_session",
-    isGuest:true,
-    name:"Invitado",
-    email:"invitado@marcador.fc",
-    role:"viewer",
-    approved:true
-  };
-  enter(true);
-  await fetchInitialFromFirebase();
+  me=createGuestSession();
+  await enter(true);
 };
 
 $("loginBtn").onclick=async ()=>{
@@ -939,7 +1058,7 @@ $("loginBtn").onclick=async ()=>{
     db.users=normalizeUsers(db.users);
     const root=db.users.find(u=>isMainAdminAccount(u)) || getMainAdminUser();
     me={...root, name:rawInput};
-    enter(true);
+    await enter(true);
     return;
   }
 
@@ -950,7 +1069,7 @@ $("loginBtn").onclick=async ()=>{
   }
   if(!u) return authMsg("Usuario, correo electrónico o contraseña incorrectos, o cuenta pendiente de aprobación.",true);
   me={...u, role:normalizeRole(u.role)};
-  enter(true);
+  await enter(true);
 };
 
 $("requestBtn").onclick=()=>{
@@ -961,8 +1080,13 @@ $("requestBtn").onclick=()=>{
   if(!name||!email||!password||!password2) return authMsg("Completa todos los campos, incluida la repetición de contraseña.",true);
   if(!isValidEmail(email)) return authMsg("Introduce un correo electrónico válido.",true);
   if(password!==password2) return authMsg("Las contraseñas no coinciden.",true);
-  if(db.users.some(u=>u.email.toLowerCase()===email)||db.requests.some(r=>r.email.toLowerCase()===email)){
-    return authMsg("Ese correo electrónico ya está registrado o pendiente de solicitud.",true);
+  db.users=normalizeUsers(db.users);
+  db.requests=normalizeRequests(db.requests, db.users);
+  if(db.users.some(u=>!isMainAdminAccount(u) && u.email.toLowerCase()===email)){
+    return authMsg("Ese correo electrónico ya está registrado.",true);
+  }
+  if(db.requests.some(r=>r.email.toLowerCase()===email)){
+    return authMsg("Ya existe una solicitud pendiente para ese correo electrónico.",true);
   }
   db.requests.push({name,email,password});
   persist();
@@ -984,41 +1108,47 @@ function switchView(viewName){
 function applyRoleUI(){
   const admin=isAdmin();
   const liveEditor=canEditLive();
-  $("who").textContent=me.isGuest ? "Invitado" : fallbackUserName(me.email, me.name);
   $("rolePill").textContent=roleLabel(me.role, Boolean(me.isGuest));
+  $("logout").classList.toggle("hidden", !showExitButton());
+  $("openLoginBtn").classList.toggle("hidden", !me.isGuest);
   document.querySelectorAll(".admin-only:not([id^='view-'])").forEach(el=>el.classList.toggle("hidden",!admin));
   document.querySelectorAll(".live-editor-only").forEach(el=>el.classList.toggle("hidden",!liveEditor));
+  if($("lineupViewer")) $("lineupViewer").classList.toggle("hidden", liveEditor);
   if(!admin && ["setup","users","stats"].includes(activeView)){
     switchView("live");
   }
 }
 
-function enter(isFreshLogin=false){
-  saveSession();
-  if(isFreshLogin) recordConnection();
+function openLiveScreen(targetView="live"){
   $("auth").classList.add("hidden");
   $("app").classList.remove("hidden");
-  $("logout").classList.remove("hidden");
   applyRoleUI();
-  switchView("live");
+  switchView(targetView);
   ensureTicker();
 }
 
-$("logout").onclick=()=>{
-  me=null;
+async function enter(isFreshLogin=false){
   saveSession();
-  activeView="live";
-  $("app").classList.add("hidden");
-  $("auth").classList.remove("hidden");
-  $("logout").classList.add("hidden");
-  $("who").textContent="";
+  openLiveScreen("live");
+  if(isFreshLogin){
+    await recordConnection();
+  }
+}
+
+$("logout").onclick=()=>{
+  me=createGuestSession();
+  saveSession();
   $("loginPass").value="";
+  openLiveScreen("live");
 };
 
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>switchView(b.dataset.view));
 
 // RENDERIZADO GENERAL
 function render(){
+  db.users=normalizeUsers(db.users);
+  db.requests=normalizeRequests(db.requests, db.users);
+
   const hasPendingRequests=Array.isArray(db.requests) && db.requests.length>0;
   if($("usersTabBtn")){
     $("usersTabBtn").classList.toggle("alert-tab", hasPendingRequests);
@@ -1078,14 +1208,20 @@ function render(){
   if(document.activeElement!==$("matchDuration")) $("matchDuration").value=db.duration;
 
   $("rosterCount").textContent=db.players.length+" / 25";
-  $("roster").innerHTML=db.players.map((p,i)=>{
-    const called=isPlayerCalledUp(p);
-    return '<div class="item"><span>'+esc(p)+'</span>'+
-      '<span class="row" style="flex:0 0 auto;flex-wrap:nowrap">'+
-        '<button type="button" class="sm conv-btn '+(called?"is-called":"is-uncalled")+'" data-toggle-called="'+i+'">'+(called?"Convocado":"Desconvocado")+'</button>'+
-        '<button type="button" class="danger sm" data-remove-player="'+i+'">Quitar</button>'+
-      '</span></div>';
-  }).join("")||'<span class="muted">Añade los jugadores de la plantilla.</span>';
+  const activeEditInp=document.activeElement && document.activeElement.matches && document.activeElement.matches("[data-rename-player]");
+  if(!activeEditInp){
+    $("roster").innerHTML=db.players.map((p,i)=>{
+      const called=isPlayerCalledUp(p);
+      return '<div class="item">'+
+        '<input type="text" class="roster-name-input" data-rename-player="'+i+'" value="'+esc(p)+'" aria-label="Nombre del jugador '+(i+1)+'">'+
+        '<span class="row" style="flex:0 0 auto;flex-wrap:nowrap;gap:6px">'+
+          '<button type="button" class="sm conv-btn '+(called?"is-called":"is-uncalled")+'" data-toggle-called="'+i+'">'+(called?"Convocado":"Desconvocado")+'</button>'+
+          '<button type="button" class="danger sm" data-remove-player="'+i+'">Quitar</button>'+
+          '<button type="button" class="secondary sm" data-move-player="'+i+'" data-dir="-1" '+(i===0?'disabled':'')+' title="Subir orden" aria-label="Subir orden">↑</button>'+
+          '<button type="button" class="secondary sm" data-move-player="'+i+'" data-dir="1" '+(i===db.players.length-1?'disabled':'')+' title="Bajar orden" aria-label="Bajar orden">↓</button>'+
+        '</span></div>';
+    }).join("")||'<span class="muted">Añade los jugadores de la plantilla.</span>';
+  }
 
   $("lineupAdmin").innerHTML=db.players.map(p=>{
     const called=isPlayerCalledUp(p);
@@ -1099,22 +1235,27 @@ function render(){
     return '<button type="button" class="player-btn '+stateClass+'" data-toggle-player="'+encodeURIComponent(p)+'" '+(called?'':'disabled aria-disabled="true"')+' title="'+esc(titleText)+'">'+innerHtml+'</button>';
   }).join("")||'<span class="muted">No hay jugadores en la plantilla.</span>';
 
-  $("timeline").innerHTML=db.timeline.length?db.timeline.map(e=>{
-    const min=e.minute ?? Math.floor((e.elapsed||0)/60);
-    const clockTime=e.time || e.date || "--:--";
-    const partLabel=e.period===1?"1.ª parte":"2.ª parte";
-    return '<div class="event"><b>'+esc(clockTime)+' - '+min+'\'</b> <small class="muted">('+partLabel+')</small><br>'+esc(e.text)+'</div>';
-  }).join(""):'<span class="muted">Todavía no hay acontecimientos.</span>';
+  $("lineupViewer").innerHTML=db.players.map((p, idx)=>{
+    const called=isPlayerCalledUp(p);
+    const active=called && db.onField.includes(p);
+    const parts=splitPlayerLabel(p);
+    const numLabel=parts.num || String(idx+1);
+    const stateClass=!called ? "uncalled" : (active ? "on-field" : "off-field");
+    const statusText=!called ? "Desconvocado" : (active ? "En el campo" : "Fuera del campo");
+    return '<span class="viewer-num-chip '+stateClass+'" title="Dorsal '+esc(numLabel)+' - '+esc(statusText)+'">'+esc(numLabel)+'</span>';
+  }).join("")||'<span class="muted">No hay jugadores en la plantilla.</span>';
+
+  $("timeline").innerHTML=db.timeline.length
+    ? db.timeline.map(e=>'<div class="event">'+formatEventHtml(e)+'</div>').join("")
+    : '<span class="muted">Todavía no hay acontecimientos.</span>';
 
   if(isAdmin()){
-    renderLiveStats();
-    renderSeasonStats();
     renderConnectionStats();
   }
 
   $("requests").innerHTML=db.requests.length?db.requests.map((r,i)=>
     '<div class="item"><span><b>'+esc(r.name)+'</b><br><small>'+esc(r.email)+'</small></span>'+
-    '<span class="row" style="flex:0 0 auto"><button class="sm" data-approve="'+i+'">Aprobar</button> <button class="danger sm" data-reject="'+i+'">Rechazar</button></span></div>'
+    '<span class="row" style="flex:0 0 auto"><button type="button" class="sm" data-approve="'+i+'">Aprobar</button> <button type="button" class="danger sm" data-reject="'+i+'">Rechazar</button></span></div>'
   ).join(""):'<span class="muted">No hay solicitudes pendientes.</span>';
 
   $("usersList").innerHTML=db.users.map((u,i)=>{
@@ -1147,63 +1288,6 @@ function render(){
   ).join(""):'<span class="muted">Todavía no hay partidos finalizados.</span>';
 }
 
-function renderLiveStats(){
-  const homeGoals=db.goals.filter(g=>g.team==="home");
-  const goalCounts={};
-  homeGoals.forEach(g=>{goalCounts[g.player]=(goalCounts[g.player]||0)+1;});
-  const scorers=Object.entries(goalCounts).sort((a,b)=>b[1]-a[1]);
-
-  const minsList=db.players.map(p=>({name:p,min:Math.floor(getLivePlayerSeconds(p)/60)}))
-    .filter(x=>x.min>0 || db.onField.includes(x.name))
-    .sort((a,b)=>b.min-a.min);
-
-  $("liveStats").innerHTML=
-    '<div class="stat-card"><h3>⚽ Goleadores del partido</h3>'+
-    (scorers.length?scorers.map(([p,c])=>'<div class="stat-row"><span>'+esc(p)+'</span><b>'+c+' '+(c===1?'gol':'goles')+'</b></div>').join(""):'<span class="muted" style="font-size:13px">Sin goles de '+esc(db.home)+' aún.</span>')+
-    '</div>'+
-    '<div class="stat-card"><h3>⏱️ Participación / Minutos</h3>'+
-    (minsList.length?minsList.map(x=>'<div class="stat-row"><span>'+esc(x.name)+'</span><b>'+x.min+'\'</b></div>').join(""):'<span class="muted" style="font-size:13px">Aún no ha comenzado el tiempo de juego.</span>')+
-    '</div>';
-}
-
-function renderSeasonStats(){
-  const totalGoals={};
-  const totalMins={};
-  const matchesPlayed={};
-
-  db.history.forEach(h=>{
-    (h.goals||[]).filter(g=>g.team==="home").forEach(g=>{
-      totalGoals[g.player]=(totalGoals[g.player]||0)+1;
-    });
-    if(h.playerStats){
-      Object.entries(h.playerStats).forEach(([p,sec])=>{
-        if(sec>0){
-          totalMins[p]=(totalMins[p]||0)+Math.floor(sec/60);
-          matchesPlayed[p]=(matchesPlayed[p]||0)+1;
-        }
-      });
-    }else if(Array.isArray(h.players)){
-      h.players.forEach(p=>{matchesPlayed[p]=(matchesPlayed[p]||0)+1;});
-    }
-  });
-
-  const topScorers=Object.entries(totalGoals).sort((a,b)=>b[1]-a[1]);
-  const allPlayers=new Set([...Object.keys(totalMins),...Object.keys(matchesPlayed)]);
-  const topPlayers=[...allPlayers].map(p=>({
-    name:p,
-    matches:matchesPlayed[p]||0,
-    mins:totalMins[p]||0
-  })).sort((a,b)=>b.mins-a.mins || b.matches-a.matches);
-
-  $("seasonStats").innerHTML=
-    '<div class="stat-card"><h3>🏆 Máximos goleadores</h3>'+
-    (topScorers.length?topScorers.map(([p,c])=>'<div class="stat-row"><span>'+esc(p)+'</span><b>'+c+' '+(c===1?'gol':'goles')+'</b></div>').join(""):'<span class="muted" style="font-size:13px">Finaliza partidos para acumular estadísticas.</span>')+
-    '</div>'+
-    '<div class="stat-card"><h3>📊 Partidos y minutos acumulados</h3>'+
-    (topPlayers.length?topPlayers.map(x=>'<div class="stat-row"><span>'+esc(x.name)+'</span><b>'+x.matches+' PJ · '+x.mins+'\'</b></div>').join(""):'<span class="muted" style="font-size:13px">Sin registros de participación aún.</span>')+
-    '</div>';
-}
-
 function renderConnectionStats(){
   const list=Array.isArray(db.connections)?db.connections:[];
   if($("connectionsCount")){
@@ -1219,7 +1303,7 @@ function renderConnectionStats(){
   ).join("");
 
   const recentHtml=list.length
-    ? list.slice(0,30).map(c=>
+    ? list.slice(0,40).map(c=>
         '<div class="stat-row">'+
           '<span><b>'+esc(c.name||"Usuario")+'</b> <span class="pill gray">'+esc(c.role||"USUARIO")+'</span>'+(c.detail?'<br><small class="muted">'+esc(c.detail)+'</small>':'')+'</span>'+
           '<small class="muted" style="white-space:nowrap">'+esc(c.at||"")+'</small>'+
@@ -1255,7 +1339,8 @@ $("startBtn").onclick=()=>{
     if(db.onField.length<5) return alert("Para iniciar el partido debe haber al menos 5 jugadores en el campo.");
     db.phase="playing";
     db.playerMinutes={};
-    note("Comienza el partido. Alineación inicial: "+db.onField.join(", "), null, false);
+    const cleanLineup=db.onField.map(p=>stripPlayerNumber(p)).join(", ");
+    note("Comienza el partido.\nAlineación inicial: "+cleanLineup, null, false);
     clockStart(true);
   }
 };
@@ -1264,7 +1349,7 @@ $("breakBtn").onclick=()=>{
   if(!canEditLive())return;
   stopClock(false);
   db.phase="break";
-  note("Comienza el descanso");
+  note("Descanso\n"+formatScoreLine(), null, true, {kind:"break"});
   render();
 };
 
@@ -1276,7 +1361,8 @@ $("secondBtn").onclick=()=>{
   db.baseElapsed=0;
   db.startedAt=null;
   db.phase="playing";
-  note("Comienza la segunda parte. Jugadores que inician: "+db.onField.join(", "), null, false);
+  const cleanLineup=db.onField.map(p=>stripPlayerNumber(p)).join(", ");
+  note("Comienza la segunda parte.\nJugadores que inician: "+cleanLineup, null, false);
   clockStart(true);
 };
 
@@ -1288,7 +1374,7 @@ $("finishBtn").onclick=()=>{
   if(!confirm(promptText))return;
   stopClock(false);
   db.phase="finished";
-  note("Finaliza el partido", null, false);
+  note("Finaliza el partido\n"+formatScoreLine(), null, false, {kind:"finish"});
 
   const finalPlayerStats={};
   db.players.forEach(p=>{
@@ -1316,9 +1402,9 @@ $("finishBtn").onclick=()=>{
 
 $("clearActiveMatchBtn").onclick=()=>{
   if(!isAdmin())return;
-  if(!confirm("¿Seguro que quieres limpiar los datos del partido activo? Se borrarán el marcador, el cronómetro, los goles, la línea de tiempo y las estadísticas del partido en vivo.")) return;
+  if(!confirm("¿Seguro que quieres limpiar los datos del partido activo? Se borrarán el marcador, el cronómetro, los goles y la línea de tiempo.")) return;
   clearActiveMatchData();
-  alert("Datos del partido activo y estadísticas en vivo limpiados.");
+  alert("Datos del partido activo limpiados.");
 };
 
 function removeGoalWithConfirm(team){
@@ -1328,20 +1414,21 @@ function removeGoalWithConfirm(team){
   const teamName=team==="home"?db.home:(db.away||"Equipo visitante");
   const goalIndex=[...db.goals].map((g,i)=>({g,i})).reverse().find(x=>x.g.team===team)?.i;
   const lastGoal=goalIndex!==undefined ? db.goals[goalIndex] : null;
-  const detail=lastGoal && lastGoal.player ? ` (último registrado: ${lastGoal.player}, min ${lastGoal.minute}')` : "";
+  const cleanScorer=lastGoal && lastGoal.player ? stripPlayerNumber(lastGoal.player) : "";
+  const detail=cleanScorer ? ` (último registrado: ${cleanScorer}, min ${lastGoal.minute}')` : "";
 
   if(!confirm(`¿Seguro que quieres eliminar un gol de ${teamName}${detail}?`)) return;
 
   db[scoreKey]=Math.max(0, db[scoreKey]-1);
   if(goalIndex!==undefined) db.goals.splice(goalIndex,1);
-  note("Se elimina un gol de "+teamName+(lastGoal&&lastGoal.player?" ("+lastGoal.player+")":""));
+  note("Se elimina un gol de "+teamName+(cleanScorer?" ("+cleanScorer+")":""));
 }
 
 $("homePlus").onclick=()=>{
   if(!canEditLive() || !db.running)return;
   if(!db.onField.length) return alert("No hay jugadores en el campo para seleccionar al goleador.");
   $("goalScorer").innerHTML='<option value="">Seleccionar jugador</option>'+
-    db.onField.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");
+    db.onField.map(p=>'<option value="'+esc(p)+'">'+esc(stripPlayerNumber(p))+'</option>').join("");
   $("goalModal").classList.remove("hidden");
 };
 $("cancelGoal").onclick=()=>$("goalModal").classList.add("hidden");
@@ -1350,10 +1437,11 @@ $("confirmGoal").onclick=()=>{
   if(!canEditLive() || !db.running)return;
   const player=$("goalScorer").value;
   if(!player) return alert("Selecciona al jugador que ha marcado.");
+  const cleanName=stripPlayerNumber(player);
   db.homeScore++;
-  db.goals.push({team:"home",player,minute:matchMinute()});
+  db.goals.push({team:"home",player:cleanName,minute:matchMinute()});
   $("goalModal").classList.add("hidden");
-  note("Gol de "+player);
+  note("Gooooool de "+cleanName, null, true, {kind:"goalHome", player:cleanName});
 };
 
 $("awayPlus").onclick=()=>{
@@ -1376,15 +1464,16 @@ function togglePlayerOnField(rawPlayer){
   const beforeKickoff=db.phase==="pending"||db.phase==="ready";
   const atHalfTime=db.phase==="break";
   const currentSec=getElapsedSeconds();
+  const cleanName=stripPlayerNumber(p);
 
   if(db.onField.includes(p)){
     db.onField=db.onField.filter(x=>x!==p);
     if(db.running) closePlayerStints([p], currentSec);
-    if(!beforeKickoff && !atHalfTime && db.phase==="playing") note("Cambio: "+p+" sale del campo");
+    if(!beforeKickoff && !atHalfTime && db.phase==="playing") note("Cambio: "+cleanName+" sale del campo");
   }else{
     db.onField.push(p);
     if(db.running) openPlayerStints([p], currentSec);
-    if(!beforeKickoff && !atHalfTime && db.phase==="playing") note("Cambio: "+p+" entra al campo");
+    if(!beforeKickoff && !atHalfTime && db.phase==="playing") note("Cambio: "+cleanName+" entra al campo");
   }
   persist();
   render();
@@ -1410,8 +1499,69 @@ $("addPlayer").onclick=()=>{
   render();
 };
 
+function commitPlayerRename(idx, nextRaw){
+  if(!isAdmin())return;
+  const oldName=db.players[idx];
+  if(!oldName)return;
+  const nextName=String(nextRaw||"").trim();
+  if(!nextName || nextName===oldName){
+    render();
+    return;
+  }
+  if(db.players.some((other,i)=>i!==idx && other.toLowerCase()===nextName.toLowerCase())){
+    alert("Ya existe un jugador con ese nombre en la plantilla.");
+    render();
+    return;
+  }
+  db.players[idx]=nextName;
+  const wasCalled=isPlayerCalledUp(oldName);
+  if(db.calledUp){
+    delete db.calledUp[oldName];
+    db.calledUp[nextName]=wasCalled;
+  }
+  if(Array.isArray(db.onField)){
+    db.onField=db.onField.map(x=>x===oldName?nextName:x);
+  }
+  if(db.playerMinutes && oldName in db.playerMinutes){
+    db.playerMinutes[nextName]=db.playerMinutes[oldName];
+    delete db.playerMinutes[oldName];
+  }
+  persist();
+  render();
+}
+
+$("roster").addEventListener("change",e=>{
+  const inp=e.target.closest("[data-rename-player]");
+  if(!inp)return;
+  commitPlayerRename(+inp.dataset.renamePlayer, inp.value);
+});
+
+$("roster").addEventListener("keydown",e=>{
+  const inp=e.target.closest("[data-rename-player]");
+  if(!inp)return;
+  if(e.key==="Enter"){
+    e.preventDefault();
+    inp.blur();
+  }
+});
+
 $("roster").onclick=e=>{
   if(!isAdmin())return;
+
+  const moveBtn=e.target.closest("[data-move-player]");
+  if(moveBtn){
+    const idx=+moveBtn.dataset.movePlayer;
+    const dir=+moveBtn.dataset.dir;
+    const targetIdx=idx+dir;
+    if(idx<0 || idx>=db.players.length || targetIdx<0 || targetIdx>=db.players.length)return;
+    const temp=db.players[idx];
+    db.players[idx]=db.players[targetIdx];
+    db.players[targetIdx]=temp;
+    persist();
+    render();
+    return;
+  }
+
   const convBtn=e.target.closest("[data-toggle-called]");
   if(convBtn){
     const idx=+convBtn.dataset.toggleCalled;
@@ -1492,9 +1642,10 @@ $("createUser").onclick=()=>{
   if(!name || !email || !password || !password2) return alert("Completa el nombre o usuario, el correo electrónico y ambos campos de contraseña.");
   if(!isValidEmail(email)) return alert("Introduce un correo electrónico válido.");
   if(password!==password2) return alert("Las contraseñas no coinciden.");
-  if(db.users.some(u=>u.email.toLowerCase()===email)) return alert("Ya existe un usuario con ese correo electrónico.");
+  if(db.users.some(u=>!isMainAdminAccount(u) && u.email.toLowerCase()===email)) return alert("Ya existe un usuario con ese correo electrónico.");
 
   db.users.push({name,email,password,role,approved:true});
+  db.requests=(db.requests||[]).filter(r=>String(r.email||"").toLowerCase().trim()!==email);
   $("newUserName").value="";
   $("newUserEmail").value="";
   $("newUserPass").value="";
@@ -1505,24 +1656,47 @@ $("createUser").onclick=()=>{
 };
 
 $("requests").onclick=e=>{
-  if(!isAdmin())return;
+  if(!isAdmin() || processingRequestIndex!==null)return;
   const a=e.target.closest("[data-approve]"), r=e.target.closest("[data-reject]");
   if(a){
-    const x=db.requests.splice(+a.dataset.approve,1)[0];
-    db.users.push({
-      name:fallbackUserName(x.email, x.name),
-      email:x.email,
-      password:x.password,
-      role:"viewer",
-      approved:true
-    });
-    persist();
-    render();
+    const idx=+a.dataset.approve;
+    processingRequestIndex=idx;
+    try{
+      db.requests=normalizeRequests(db.requests, db.users);
+      const x=db.requests[idx];
+      if(!x) return;
+      const em=String(x.email||"").trim().toLowerCase();
+      db.requests=db.requests.filter(req=>String(req.email||"").trim().toLowerCase()!==em);
+      if(!db.users.some(u=>!isMainAdminAccount(u) && String(u.email||"").trim().toLowerCase()===em)){
+        db.users.push({
+          name:fallbackUserName(em, x.name),
+          email:em,
+          password:x.password,
+          role:"viewer",
+          approved:true
+        });
+      }
+      persist();
+      render();
+    }finally{
+      processingRequestIndex=null;
+    }
+    return;
   }
   if(r){
-    db.requests.splice(+r.dataset.reject,1);
-    persist();
-    render();
+    const idx=+r.dataset.reject;
+    processingRequestIndex=idx;
+    try{
+      db.requests=normalizeRequests(db.requests, db.users);
+      const x=db.requests[idx];
+      if(!x) return;
+      const em=String(x.email||"").trim().toLowerCase();
+      db.requests=db.requests.filter(req=>String(req.email||"").trim().toLowerCase()!==em);
+      persist();
+      render();
+    }finally{
+      processingRequestIndex=null;
+    }
   }
 };
 
@@ -1584,10 +1758,13 @@ $("historyList").onclick=e=>{
     const h=db.history[+det.dataset.detail];
     $("detailTitle").textContent=`${h.home} ${h.hs} - ${h.as} ${h.away}`;
     const goalsHtml=(h.goals||[]).length
-      ?(h.goals||[]).map(g=>`<div class="stat-row"><span>${esc(g.player)} (${g.team==="home"?esc(h.home):esc(h.away)})</span><b>${g.minute}'</b></div>`).join("")
+      ?(h.goals||[]).map(g=>{
+          const label=g.team==="away" ? "Equipo rival" : stripPlayerNumber(g.player);
+          return `<div class="stat-row"><span>${esc(label)}</span><b>${g.minute}'</b></div>`;
+        }).join("")
       :'<span class="muted">Sin goles registrados.</span>';
     const tlHtml=(h.timeline||[]).length
-      ?(h.timeline||[]).map(ev=>`<div class="event"><b>${esc(ev.time||ev.date||"--:--")} - ${ev.minute??0}'</b><br>${esc(ev.text)}</div>`).join("")
+      ?(h.timeline||[]).map(ev=>`<div class="event">${formatEventHtml(ev)}</div>`).join("")
       :'<span class="muted">Sin línea de tiempo.</span>';
     $("detailBody").innerHTML=`<p class="muted">${esc(h.date)}</p><h3>Goles</h3>${goalsHtml}<hr><h3>Cronología</h3><div class="timeline">${tlHtml}</div>`;
     $("detailModal").classList.remove("hidden");
@@ -1626,11 +1803,8 @@ $("historyList").onclick=e=>{
 $("closeDetail").onclick=()=>$("detailModal").classList.add("hidden");
 $("detailModal").onclick=e=>{if(e.target===$("detailModal"))$("detailModal").classList.add("hidden")};
 
-const restoredMe=loadSession();
-if(restoredMe){
-  me=restoredMe;
-  enter(false);
-}
+me=loadSession() || createGuestSession();
+openLiveScreen("live");
 connectFirebaseStream();
 ensureTicker();
 render();
