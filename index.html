@@ -69,10 +69,14 @@ label{display:block;color:var(--muted);font-size:13px}
 .player-btn.uncalled{background:#262930;color:#8e939d;border:1px solid #3c414b;cursor:not-allowed;opacity:.68}
 .player-btn.uncalled:hover{filter:none;transform:none}
 .viewer-lineup-grid{display:flex;flex-wrap:wrap;gap:7px}
-.viewer-num-chip{min-width:46px;height:42px;padding:0 11px;border-radius:9px;font-size:17px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;user-select:none;pointer-events:none}
-.viewer-num-chip.on-field{background:#1f6f3b;color:#f3fff6;border:1px solid #56c97a}
-.viewer-num-chip.off-field{background:#7a2424;color:#fff3f3;border:1px solid #e06363}
-.viewer-num-chip.uncalled{background:#262930;color:#8e939d;border:1px solid #3c414b;opacity:.68}
+.viewer-num-chip{min-width:46px;height:42px;padding:0 11px;border-radius:9px;font-size:17px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;user-select:none}
+.viewer-num-chip.on-field{background:#1f6f3b;color:#f3fff6;border:1px solid #56c97a;cursor:pointer}
+.viewer-num-chip.on-field:hover{filter:brightness(1.08)}
+.viewer-num-chip.off-field{background:#7a2424;color:#fff3f3;border:1px solid #e06363;pointer-events:none}
+.viewer-num-chip.uncalled{background:#262930;color:#8e939d;border:1px solid #3c414b;opacity:.68;pointer-events:none}
+.player-popup-info{background:#0d0f12;border:1px solid var(--line);border-radius:13px;padding:16px;text-align:center}
+.player-popup-num{font-size:32px;font-weight:950;color:var(--accent2);line-height:1.1}
+.player-popup-name{font-size:20px;font-weight:850;margin-top:6px}
 .item{padding:11px 12px;background:#0c0e11;border:1px solid var(--line);border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .item small{color:var(--muted)}
 .roster-name-input{margin:0;padding:8px 10px;min-width:160px;flex:1}
@@ -392,6 +396,20 @@ label{display:block;color:var(--muted);font-size:13px}
     </section>
   </section>
 </main>
+
+<!-- POPUP JUGADOR EN EL CAMPO (VISTA USUARIO) -->
+<div id="playerPopupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="playerPopupTitle">
+  <div class="modal-box">
+    <h2 id="playerPopupTitle">Jugador en el campo</h2>
+    <div class="player-popup-info">
+      <div id="playerPopupNumber" class="player-popup-num"></div>
+      <div id="playerPopupName" class="player-popup-name"></div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button id="closePlayerPopup" class="secondary">Cerrar</button>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL AÑADIR GOL -->
 <div id="goalModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
@@ -1266,6 +1284,9 @@ function render(){
     const numLabel=parts.num || String(idx+1);
     const stateClass=!called ? "uncalled" : (active ? "on-field" : "off-field");
     const statusText=!called ? "Desconvocado" : (active ? "En el campo" : "Fuera del campo");
+    if(active){
+      return '<button type="button" class="viewer-num-chip '+stateClass+'" data-viewer-player="'+encodeURIComponent(p)+'" data-viewer-num="'+esc(numLabel)+'" title="Dorsal '+esc(numLabel)+' - '+esc(statusText)+'">'+esc(numLabel)+'</button>';
+    }
     return '<span class="viewer-num-chip '+stateClass+'" title="Dorsal '+esc(numLabel)+' - '+esc(statusText)+'">'+esc(numLabel)+'</span>';
   }).join("")||'<span class="muted">No hay jugadores en la plantilla.</span>';
 
@@ -1311,6 +1332,24 @@ function render(){
       '</span></div>'
   ).join(""):'<span class="muted">Todavía no hay partidos finalizados.</span>';
 }
+
+$("lineupViewer").addEventListener("click",e=>{
+  if(canEditLive())return;
+  const btn=e.target.closest("[data-viewer-player]");
+  if(!btn)return;
+  const rawPlayer=decodeURIComponent(btn.dataset.viewerPlayer||"");
+  const idx=db.players.indexOf(rawPlayer);
+  if(idx===-1 || !isPlayerCalledUp(rawPlayer) || !db.onField.includes(rawPlayer))return;
+  const parts=splitPlayerLabel(rawPlayer);
+  const numLabel=btn.dataset.viewerNum || parts.num || String(idx+1);
+  const cleanName=stripPlayerNumber(rawPlayer);
+  $("playerPopupNumber").textContent=numLabel;
+  $("playerPopupName").textContent=cleanName;
+  $("playerPopupModal").classList.remove("hidden");
+});
+
+$("closePlayerPopup").onclick=()=>$("playerPopupModal").classList.add("hidden");
+$("playerPopupModal").onclick=e=>{if(e.target===$("playerPopupModal"))$("playerPopupModal").classList.add("hidden")};
 
 function renderConnectionStats(){
   const list=Array.isArray(db.connections)?db.connections:[];
