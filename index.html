@@ -204,7 +204,7 @@ label{display:block;color:var(--muted);font-size:13px}
 
     <div class="tabs">
       <button class="active" data-view="live">Partido en directo</button>
-      <button data-view="setup" class="admin-only">Crear / configurar</button>
+      <button data-view="setup" class="setup-editor-only">Crear / configurar</button>
       <button data-view="users" id="usersTabBtn" class="admin-only">Usuarios</button>
       <button data-view="history">Historial</button>
       <button data-view="stats" class="admin-only">Estadísticas</button>
@@ -306,90 +306,94 @@ label{display:block;color:var(--muted);font-size:13px}
       </div>
     </section>
 
-    <!-- VISTA: CREAR / CONFIGURAR (SOLO ADMINISTRADORES) -->
-    <section id="view-setup" class="hidden admin-only">
+    <!-- VISTA: CREAR / CONFIGURAR -->
+    <section id="view-setup" class="hidden setup-editor-only">
       <div class="card">
-        <h2>Preparar próximo partido</h2>
-        <label>Equipo visitante</label>
-        <input id="awayInput" placeholder="Nombre del equipo rival">
-        <div class="row">
-          <div>
-            <label>Fecha</label>
-            <input id="matchDate" type="date">
+        <div id="prepareMatchSection">
+          <h2>Preparar próximo partido</h2>
+          <label>Equipo visitante</label>
+          <input id="awayInput" placeholder="Nombre del equipo rival">
+          <div class="row">
+            <div>
+              <label>Fecha</label>
+              <input id="matchDate" type="date">
+            </div>
+            <div>
+              <label>Hora (00:00)</label>
+              <input id="matchTime" type="time" step="60" placeholder="00:00">
+            </div>
+            <div>
+              <label>Lugar del partido</label>
+              <input id="matchVenue" type="text" placeholder="Campo / pabellón / localidad">
+            </div>
           </div>
-          <div>
-            <label>Hora (00:00)</label>
-            <input id="matchTime" type="time" step="60" placeholder="00:00">
+          <div class="row">
+            <div>
+              <label>Número de partes para este partido</label>
+              <select id="matchPeriods">
+                <option value="1">Una parte</option>
+                <option value="2">Dos partes</option>
+              </select>
+            </div>
+            <div>
+              <label>Minutos por parte</label>
+              <input id="matchDuration" type="number" min="1" max="180" value="25">
+            </div>
+            <div>
+              <label>Máximo de jugadores por equipo (mín. 5)</label>
+              <select id="matchPlayersPerTeam">
+                <option value="5">5</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10</option>
+                <option value="11">11</option>
+              </select>
+            </div>
           </div>
-          <div>
-            <label>Lugar del partido</label>
-            <input id="matchVenue" type="text" placeholder="Campo / pabellón / localidad">
+
+          <label class="check-row">
+            <input id="allowExtraTimeAndPens" type="checkbox">
+            <span>Permitir prórroga y tanda de penaltis al final del partido si hay empate</span>
+          </label>
+
+          <div id="extraTimeConfigRow" class="row hidden">
+            <div>
+              <label>Partes de prórroga</label>
+              <select id="extraTimePeriods">
+                <option value="1">1 parte</option>
+                <option value="2">2 partes</option>
+              </select>
+            </div>
+            <div>
+              <label>Minutos por parte de prórroga</label>
+              <input id="extraTimeDuration" type="number" min="1" max="180" value="5">
+            </div>
           </div>
-        </div>
-        <div class="row">
-          <div>
-            <label>Número de partes para este partido</label>
-            <select id="matchPeriods">
-              <option value="1">Una parte</option>
-              <option value="2">Dos partes</option>
-            </select>
-          </div>
-          <div>
-            <label>Minutos por parte</label>
-            <input id="matchDuration" type="number" min="1" max="180" value="25">
-          </div>
-          <div>
-            <label>Máximo de jugadores por equipo (mín. 5)</label>
-            <select id="matchPlayersPerTeam">
-              <option value="5">5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-              <option value="8">8</option>
-              <option value="9">9</option>
-              <option value="10">10</option>
-              <option value="11">11</option>
-            </select>
-          </div>
+
+          <button id="prepareMatch">Guardar y preparar partido</button>
         </div>
 
-        <label class="check-row">
-          <input id="allowExtraTimeAndPens" type="checkbox">
-          <span>Permitir prórroga y tanda de penaltis al final del partido si hay empate</span>
-        </label>
-
-        <div id="extraTimeConfigRow" class="row hidden">
-          <div>
-            <label>Partes de prórroga</label>
-            <select id="extraTimePeriods">
-              <option value="1">1 parte</option>
-              <option value="2">2 partes</option>
-            </select>
+        <div id="teamConfigSection" class="admin-only">
+          <hr>
+          <h2>Configuración del equipo</h2>
+          <label>Nombre de nuestro equipo</label>
+          <div class="row">
+            <input id="homeInput" placeholder="Nombre de nuestro equipo" style="margin:0">
+            <button id="saveHome" style="flex:0 0 auto">Guardar nombre</button>
           </div>
-          <div>
-            <label>Minutos por parte de prórroga</label>
-            <input id="extraTimeDuration" type="number" min="1" max="180" value="5">
+          <p class="hint">Pulsa Guardar nombre para aplicar el cambio en el marcador y en los próximos partidos.</p>
+
+          <h3>Plantilla de jugadores <span class="pill" id="rosterCount">0 / 25</span></h3>
+          <div id="roster" class="list"></div>
+          <div class="row" style="margin-top:12px">
+            <input id="newPlayerNum" type="text" inputmode="numeric" maxlength="2" placeholder="Dorsal" aria-label="Dorsal del jugador" style="margin:0;flex:0 0 96px;text-align:center">
+            <input id="newPlayerName" type="text" placeholder="Nombre del jugador" aria-label="Nombre del jugador" style="margin:0">
+            <button id="addPlayer" style="flex:0 0 auto">Añadir jugador</button>
           </div>
+          <p class="hint">Introduce dorsal y nombre por separado (sin repetir dorsales), edita directamente en la lista, convoca/desconvoca o usa ↑ / ↓ para cambiar el orden. Máximo 25 jugadores.</p>
         </div>
-
-        <button id="prepareMatch">Guardar y preparar partido</button>
-
-        <hr>
-        <h2>Configuración del equipo</h2>
-        <label>Nombre de nuestro equipo</label>
-        <div class="row">
-          <input id="homeInput" placeholder="Nombre de nuestro equipo" style="margin:0">
-          <button id="saveHome" style="flex:0 0 auto">Guardar nombre</button>
-        </div>
-        <p class="hint">Pulsa Guardar nombre para aplicar el cambio en el marcador y en los próximos partidos.</p>
-
-        <h3>Plantilla de jugadores <span class="pill" id="rosterCount">0 / 25</span></h3>
-        <div id="roster" class="list"></div>
-        <div class="row" style="margin-top:12px">
-          <input id="newPlayerNum" type="text" inputmode="numeric" maxlength="2" placeholder="Dorsal" aria-label="Dorsal del jugador" style="margin:0;flex:0 0 96px;text-align:center">
-          <input id="newPlayerName" type="text" placeholder="Nombre del jugador" aria-label="Nombre del jugador" style="margin:0">
-          <button id="addPlayer" style="flex:0 0 auto">Añadir jugador</button>
-        </div>
-        <p class="hint">Introduce dorsal y nombre por separado (sin repetir dorsales), edita directamente en la lista, convoca/desconvoca o usa ↑ / ↓ para cambiar el orden. Máximo 25 jugadores.</p>
       </div>
     </section>
 
@@ -563,27 +567,38 @@ document.querySelectorAll("[data-toggle-pass]").forEach(btn=>{
 });
 
 let audioCtx=null;
+let lastPlayedWhistleId=null;
+let pendingWhistleEvent=null;
+
+function ensureAudioContext(){
+  const AudioCtx=window.AudioContext || window.webkitAudioContext;
+  if(!AudioCtx) return null;
+  if(!audioCtx) audioCtx=new AudioCtx();
+  if(audioCtx.state==="suspended"){
+    audioCtx.resume().catch(()=>{});
+  }
+  return audioCtx;
+}
+
 function playWhistleSound(type="half"){
   try{
-    const AudioCtx=window.AudioContext || window.webkitAudioContext;
-    if(!AudioCtx) return;
-    if(!audioCtx) audioCtx=new AudioCtx();
-    if(audioCtx.state==="suspended") audioCtx.resume();
+    const ctx=ensureAudioContext();
+    if(!ctx) return;
 
     const blasts=type==="finish"
       ? [{offset:0,dur:0.24},{offset:0.32,dur:0.24},{offset:0.64,dur:0.55}]
       : [{offset:0,dur:0.28},{offset:0.38,dur:0.42}];
 
-    const now=audioCtx.currentTime;
+    const now=ctx.currentTime;
     blasts.forEach(b=>{
       const t0=now+b.offset;
       const t1=t0+b.dur;
 
-      const osc1=audioCtx.createOscillator();
-      const osc2=audioCtx.createOscillator();
-      const lfo=audioCtx.createOscillator();
-      const lfoGain=audioCtx.createGain();
-      const gain=audioCtx.createGain();
+      const osc1=ctx.createOscillator();
+      const osc2=ctx.createOscillator();
+      const lfo=ctx.createOscillator();
+      const lfoGain=ctx.createGain();
+      const gain=ctx.createGain();
 
       osc1.type="triangle";
       osc2.type="sine";
@@ -604,7 +619,7 @@ function playWhistleSound(type="half"){
 
       osc1.connect(gain);
       osc2.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ctx.destination);
 
       osc1.start(t0);
       osc2.start(t0);
@@ -615,6 +630,50 @@ function playWhistleSound(type="half"){
     });
   }catch(e){}
 }
+
+function triggerBroadcastWhistle(type="half"){
+  const id=`${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
+  const ev={id, type: type==="finish" ? "finish" : "half"};
+  db.whistleEvent=ev;
+  lastPlayedWhistleId=id;
+  pendingWhistleEvent=null;
+  playWhistleSound(ev.type);
+}
+
+function consumeRemoteWhistle(ev){
+  if(!ev || typeof ev!=="object" || !ev.id) return;
+  if(ev.id===lastPlayedWhistleId) return;
+  const ctx=ensureAudioContext();
+  if(ctx && ctx.state==="running"){
+    lastPlayedWhistleId=ev.id;
+    pendingWhistleEvent=null;
+    playWhistleSound(ev.type==="finish" ? "finish" : "half");
+  }else{
+    pendingWhistleEvent=ev;
+  }
+}
+
+function unlockAudioOnGesture(){
+  const ctx=ensureAudioContext();
+  if(ctx && ctx.state==="suspended"){
+    ctx.resume().then(()=>{
+      if(pendingWhistleEvent && pendingWhistleEvent.id!==lastPlayedWhistleId){
+        const ev=pendingWhistleEvent;
+        lastPlayedWhistleId=ev.id;
+        pendingWhistleEvent=null;
+        playWhistleSound(ev.type==="finish" ? "finish" : "half");
+      }
+    }).catch(()=>{});
+  }else if(pendingWhistleEvent && pendingWhistleEvent.id!==lastPlayedWhistleId){
+    const ev=pendingWhistleEvent;
+    lastPlayedWhistleId=ev.id;
+    pendingWhistleEvent=null;
+    playWhistleSound(ev.type==="finish" ? "finish" : "half");
+  }
+}
+
+document.addEventListener("pointerdown", unlockAudioOnGesture, {passive:true});
+document.addEventListener("keydown", unlockAudioOnGesture, {passive:true});
 
 function isMainAdminAccount(u){
   return Boolean(u && (u.id===MAIN_ADMIN_ID || u.isRootAdmin));
@@ -702,6 +761,7 @@ let db={
   penHomeScore:0,
   penAwayScore:0,
   penalties:[],
+  whistleEvent:null,
   period:1,
   baseElapsed:0,
   startedAt:null,
@@ -809,6 +869,10 @@ try{
     db.penHomeScore=Number(saved.penHomeScore||0);
     db.penAwayScore=Number(saved.penAwayScore||0);
     db.penalties=Array.isArray(saved.penalties)?saved.penalties:[];
+    db.whistleEvent=(saved.whistleEvent && typeof saved.whistleEvent==="object") ? saved.whistleEvent : null;
+    if(db.whistleEvent && db.whistleEvent.id){
+      lastPlayedWhistleId=db.whistleEvent.id;
+    }
     db.users=normalizeUsers(db.users);
     db.requests=normalizeRequests(db.requests, db.users);
     db.connections=Array.isArray(saved.connections)?saved.connections:[];
@@ -996,6 +1060,7 @@ function nowTimeStr(){return new Date().toLocaleTimeString("es-ES",{hour:"2-digi
 function nowDateTimeStr(){return new Date().toLocaleString("es-ES",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})}
 function isAdmin(){return Boolean(me && normalizeRole(me.role)==="admin")}
 function canEditLive(){return Boolean(me && ["admin","narrador"].includes(normalizeRole(me.role)))}
+function canPrepareMatch(){return canEditLive()}
 function showExitButton(){return Boolean(me && !me.isGuest && canEditLive())}
 
 async function recordConnection(){
@@ -1114,6 +1179,10 @@ function applyRemoteState(remote, forceApply=false){
     const localConns=Array.isArray(db.connections)?db.connections:[];
     const chosenConns=remoteConns.length>=localConns.length ? remoteConns : localConns;
 
+    const nextWhistle=(remote.whistleEvent && typeof remote.whistleEvent==="object")
+      ? remote.whistleEvent
+      : (isClearedState ? null : db.whistleEvent);
+
     db={
       ...db,
       ...remote,
@@ -1128,6 +1197,7 @@ function applyRemoteState(remote, forceApply=false){
       penHomeScore:Number(remote.penHomeScore||0),
       penAwayScore:Number(remote.penAwayScore||0),
       penalties:Array.isArray(remote.penalties)?remote.penalties:[],
+      whistleEvent:nextWhistle,
       period:remote.period ?? 1,
       baseElapsed:remote.baseElapsed ?? 0,
       startedAt:remote.startedAt ?? null,
@@ -1155,6 +1225,7 @@ function applyRemoteState(remote, forceApply=false){
       db.penHomeScore=0;
       db.penAwayScore=0;
       db.penalties=[];
+      db.whistleEvent=null;
       db.onField=[];
       db.playerMinutes={};
       db.goals=[];
@@ -1184,6 +1255,7 @@ function applyRemoteState(remote, forceApply=false){
     }
     ensureTicker();
     render();
+    consumeRemoteWhistle(db.whistleEvent);
     isSyncingRemote=false;
   }
 }
@@ -1356,6 +1428,7 @@ function clearActiveMatchData(){
   db.penHomeScore=0;
   db.penAwayScore=0;
   db.penalties=[];
+  db.whistleEvent=null;
   db.phase=db.away ? "ready" : "pending";
   db.homeScore=0;
   db.awayScore=0;
@@ -1398,11 +1471,13 @@ function findMatchingUser(idInput, pass){
 }
 
 $("guestBtn").onclick=async ()=>{
+  unlockAudioOnGesture();
   me=createGuestSession();
   await enter(true);
 };
 
 $("loginBtn").onclick=async ()=>{
+  unlockAudioOnGesture();
   const rawInput=$("loginEmail").value.trim();
   const idInput=rawInput.toLowerCase();
   const pass=$("loginPass").value;
@@ -1449,7 +1524,8 @@ $("requestBtn").onclick=()=>{
 };
 
 function switchView(viewName){
-  if(!isAdmin() && ["setup","users","stats"].includes(viewName)) viewName="live";
+  if(!isAdmin() && ["users","stats"].includes(viewName)) viewName="live";
+  if(!canPrepareMatch() && viewName==="setup") viewName="live";
   activeView=viewName;
   document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===viewName));
   ["live","setup","users","history","stats"].forEach(v=>{
@@ -1462,13 +1538,17 @@ function switchView(viewName){
 function applyRoleUI(){
   const admin=isAdmin();
   const liveEditor=canEditLive();
+  const prepEditor=canPrepareMatch();
   $("rolePill").textContent=roleLabel(me.role, Boolean(me.isGuest));
   $("logout").classList.toggle("hidden", !showExitButton());
   $("openLoginBtn").classList.toggle("hidden", !me.isGuest);
   document.querySelectorAll(".admin-only:not([id^='view-'])").forEach(el=>el.classList.toggle("hidden",!admin));
+  document.querySelectorAll(".setup-editor-only:not([id^='view-'])").forEach(el=>el.classList.toggle("hidden",!prepEditor));
   document.querySelectorAll(".live-editor-only").forEach(el=>el.classList.toggle("hidden",!liveEditor));
   if($("lineupViewer")) $("lineupViewer").classList.toggle("hidden", liveEditor);
-  if(!admin && ["setup","users","stats"].includes(activeView)){
+  if(!admin && ["users","stats"].includes(activeView)){
+    switchView("live");
+  }else if(!prepEditor && activeView==="setup"){
     switchView("live");
   }
 }
@@ -1856,11 +1936,11 @@ function activatePenaltyShootout(){
 }
 
 function finalizeCurrentMatch(){
-  playWhistleSound("finish");
   stopClock(false);
   db.running=false;
   db.penaltiesActive=false;
   db.phase="finished";
+  triggerBroadcastWhistle("finish");
   note("Finaliza el partido\n"+formatScoreLine(), null, false, {kind:"finish"});
 
   const finalPlayerStats={};
@@ -1891,9 +1971,9 @@ function finalizeCurrentMatch(){
 }
 
 function openExtraTimeChoiceModal(mode){
-  playWhistleSound("half");
   stopClock(false);
   db.running=false;
+  triggerBroadcastWhistle("half");
   const labelText=db.isExtraTime
     ? (Number(db.extraPeriod)===2 ? "Finaliza la 2.ª parte de la prórroga\n" : "Finaliza la 1.ª parte de la prórroga\n") + formatScoreLine()
     : "Finaliza el tiempo reglamentario\n" + formatScoreLine();
@@ -1956,9 +2036,9 @@ $("startBtn").onclick=()=>{
 
 $("breakBtn").onclick=()=>{
   if(!canEditLive())return;
-  playWhistleSound("half");
   stopClock(false);
   db.phase="break";
+  triggerBroadcastWhistle("half");
   if(db.isExtraTime){
     note("Descanso prórroga\n"+formatScoreLine(), null, true, {kind:"break", isExtraTime:true, extraPeriod:Number(db.extraPeriod||1)});
   }else{
@@ -2197,7 +2277,7 @@ $("lineupAdmin").addEventListener("click",e=>{
 });
 
 $("matchPlayersPerTeam").onchange=()=>{
-  if(!isAdmin())return;
+  if(!canPrepareMatch())return;
   const nextLimit=normalizePlayersPerTeam($("matchPlayersPerTeam").value);
   db.playersPerTeam=nextLimit;
   if(Array.isArray(db.onField) && db.onField.length>nextLimit){
@@ -2382,7 +2462,7 @@ $("saveHome").onclick=()=>{
 };
 
 $("prepareMatch").onclick=()=>{
-  if(!isAdmin())return;
+  if(!canPrepareMatch())return;
   const away=$("awayInput").value.trim();
   if(!away) return alert("Escribe el nombre del equipo visitante.");
   if(db.running) return alert("Detén el partido actual antes de preparar otro.");
@@ -2404,6 +2484,7 @@ $("prepareMatch").onclick=()=>{
   db.penHomeScore=0;
   db.penAwayScore=0;
   db.penalties=[];
+  db.whistleEvent=null;
   db.period=1;
   db.baseElapsed=0;
   db.startedAt=null;
