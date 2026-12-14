@@ -80,15 +80,13 @@ label{display:block;color:var(--muted);font-size:13px}
 .player-btn.off-field{background:#7a2424;color:#fff3f3;border:1px solid #e06363}
 .player-btn.uncalled{background:#262930;color:#8e939d;border:1px solid #3c414b;cursor:not-allowed;opacity:.68}
 .player-btn.uncalled:hover{filter:none;transform:none}
-.viewer-lineup-grid{display:flex;flex-wrap:wrap;gap:7px}
-.viewer-num-chip{min-width:46px;height:42px;padding:0 11px;border-radius:9px;font-size:17px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;user-select:none}
-.viewer-num-chip.on-field{background:#1f6f3b;color:#f3fff6;border:1px solid #56c97a;cursor:pointer}
-.viewer-num-chip.on-field:hover{filter:brightness(1.08)}
-.viewer-num-chip.off-field{background:#7a2424;color:#fff3f3;border:1px solid #e06363;pointer-events:none}
-.viewer-num-chip.uncalled{background:#262930;color:#8e939d;border:1px solid #3c414b;opacity:.68;pointer-events:none}
-.player-popup-info{background:#0d0f12;border:1px solid var(--line);border-radius:13px;padding:16px;text-align:center}
-.player-popup-num{font-size:32px;font-weight:950;color:var(--accent2);line-height:1.1}
-.player-popup-name{font-size:20px;font-weight:850;margin-top:6px}
+.viewer-lineup-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:8px}
+.viewer-num-chip{min-height:52px;padding:7px 10px;border-radius:10px;font-size:14px;font-weight:850;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;user-select:none;pointer-events:none;word-break:break-word;overflow-wrap:anywhere}
+.viewer-num-chip .v-num{font-size:15px;font-weight:950;line-height:1.1}
+.viewer-num-chip .v-name{font-size:12.5px;font-weight:800;line-height:1.2}
+.viewer-num-chip.on-field{background:#1f6f3b;color:#f3fff6;border:1px solid #56c97a}
+.viewer-num-chip.off-field{background:#7a2424;color:#fff3f3;border:1px solid #e06363}
+.viewer-num-chip.uncalled{background:#262930;color:#8e939d;border:1px solid #3c414b;opacity:.68}
 .item{padding:11px 12px;background:#0c0e11;border:1px solid var(--line);border-radius:11px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .item small{color:var(--muted)}
 .roster-fields{display:flex;gap:8px;align-items:center;flex:1;min-width:200px}
@@ -103,6 +101,9 @@ label{display:block;color:var(--muted);font-size:13px}
 .event:before{content:"";position:absolute;left:-17px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--accent);border:2px solid var(--bg)}
 .event:last-child{padding-bottom:0}
 .event b{color:var(--accent2)}
+.goal-score-inline{color:var(--accent2);font-weight:850}
+.home-goal-text,.pen-positive-text{font-weight:850;color:var(--green)}
+.rival-goal-text,.pen-negative-text{font-weight:850;color:#ff8585}
 .event-body{white-space:pre-line;display:block;margin-top:2px}
 .modal{position:fixed;inset:0;z-index:20;background:#000b;display:grid;place-items:center;padding:18px}
 .modal-box{width:min(100%,420px);background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 18px 60px #0009}
@@ -124,7 +125,7 @@ label{display:block;color:var(--muted);font-size:13px}
 .sync-dot.online{background:var(--green);box-shadow:0 0 8px var(--green)}
 .footer-actions{display:flex;justify-content:flex-end;margin-top:20px}
 @media(max-width:650px){
-  .lineup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lineup-grid,.viewer-lineup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .actiongrid{grid-template-columns:1fr 1fr}
   .score-controls,.stats-grid,.pen-grid{grid-template-columns:1fr}
   .card{padding:15px}
@@ -475,20 +476,6 @@ label{display:block;color:var(--muted);font-size:13px}
   </section>
 </main>
 
-<!-- POPUP JUGADOR EN EL CAMPO (VISTA USUARIO) -->
-<div id="playerPopupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="playerPopupTitle">
-  <div class="modal-box">
-    <h2 id="playerPopupTitle">Jugador en el campo</h2>
-    <div class="player-popup-info">
-      <div id="playerPopupNumber" class="player-popup-num"></div>
-      <div id="playerPopupName" class="player-popup-name"></div>
-    </div>
-    <div class="row" style="margin-top:16px">
-      <button id="closePlayerPopup" class="secondary">Cerrar</button>
-    </div>
-  </div>
-</div>
-
 <!-- MODAL AÑADIR GOL -->
 <div id="goalModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
   <div class="modal-box">
@@ -573,105 +560,151 @@ let pendingWhistleEvent=null;
 function ensureAudioContext(){
   const AudioCtx=window.AudioContext || window.webkitAudioContext;
   if(!AudioCtx) return null;
-  if(!audioCtx) audioCtx=new AudioCtx();
-  if(audioCtx.state==="suspended"){
+  if(!audioCtx){
+    audioCtx=new AudioCtx();
+  }
+  if(audioCtx.state==="suspended" || audioCtx.state==="interrupted"){
     audioCtx.resume().catch(()=>{});
   }
   return audioCtx;
+}
+
+function playSilentUnlockBuffer(ctx){
+  try{
+    if(!ctx) return;
+    const buf=ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+    const src=ctx.createBufferSource();
+    src.buffer=buf;
+    src.connect(ctx.destination);
+    src.start(0);
+  }catch(e){}
+}
+
+function runWhistleOscillators(ctx, type){
+  const blasts=type==="finish"
+    ? [{offset:0,dur:0.24},{offset:0.32,dur:0.24},{offset:0.64,dur:0.55}]
+    : [{offset:0,dur:0.28},{offset:0.38,dur:0.42}];
+
+  const now=ctx.currentTime + 0.02;
+  blasts.forEach(b=>{
+    const t0=now+b.offset;
+    const t1=t0+b.dur;
+
+    const osc1=ctx.createOscillator();
+    const osc2=ctx.createOscillator();
+    const lfo=ctx.createOscillator();
+    const lfoGain=ctx.createGain();
+    const gain=ctx.createGain();
+
+    osc1.type="triangle";
+    osc2.type="sine";
+    osc1.frequency.setValueAtTime(2850,t0);
+    osc2.frequency.setValueAtTime(3020,t0);
+
+    lfo.type="sine";
+    lfo.frequency.setValueAtTime(38,t0);
+    lfoGain.gain.setValueAtTime(65,t0);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc1.frequency);
+    lfoGain.connect(osc2.frequency);
+
+    gain.gain.setValueAtTime(0.0001,t0);
+    gain.gain.exponentialRampToValueAtTime(0.25,t0+0.02);
+    gain.gain.setValueAtTime(0.22,t1-0.05);
+    gain.gain.exponentialRampToValueAtTime(0.0001,t1);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc1.start(t0);
+    osc2.start(t0);
+    lfo.start(t0);
+    osc1.stop(t1+0.01);
+    osc2.stop(t1+0.01);
+    lfo.stop(t1+0.01);
+  });
 }
 
 function playWhistleSound(type="half"){
   try{
     const ctx=ensureAudioContext();
     if(!ctx) return;
-
-    const blasts=type==="finish"
-      ? [{offset:0,dur:0.24},{offset:0.32,dur:0.24},{offset:0.64,dur:0.55}]
-      : [{offset:0,dur:0.28},{offset:0.38,dur:0.42}];
-
-    const now=ctx.currentTime;
-    blasts.forEach(b=>{
-      const t0=now+b.offset;
-      const t1=t0+b.dur;
-
-      const osc1=ctx.createOscillator();
-      const osc2=ctx.createOscillator();
-      const lfo=ctx.createOscillator();
-      const lfoGain=ctx.createGain();
-      const gain=ctx.createGain();
-
-      osc1.type="triangle";
-      osc2.type="sine";
-      osc1.frequency.setValueAtTime(2850,t0);
-      osc2.frequency.setValueAtTime(3020,t0);
-
-      lfo.type="sine";
-      lfo.frequency.setValueAtTime(38,t0);
-      lfoGain.gain.setValueAtTime(65,t0);
-      lfo.connect(lfoGain);
-      lfoGain.connect(osc1.frequency);
-      lfoGain.connect(osc2.frequency);
-
-      gain.gain.setValueAtTime(0.0001,t0);
-      gain.gain.exponentialRampToValueAtTime(0.22,t0+0.025);
-      gain.gain.setValueAtTime(0.2,t1-0.05);
-      gain.gain.exponentialRampToValueAtTime(0.0001,t1);
-
-      osc1.connect(gain);
-      osc2.connect(gain);
-      gain.connect(ctx.destination);
-
-      osc1.start(t0);
-      osc2.start(t0);
-      lfo.start(t0);
-      osc1.stop(t1+0.01);
-      osc2.stop(t1+0.01);
-      lfo.stop(t1+0.01);
-    });
+    const kind=type==="finish" ? "finish" : "half";
+    if(ctx.state!=="running"){
+      pendingWhistleEvent={id:lastPlayedWhistleId || `local-${Date.now()}`, type:kind};
+      ctx.resume().then(()=>{
+        playSilentUnlockBuffer(ctx);
+        runWhistleOscillators(ctx, kind);
+        pendingWhistleEvent=null;
+      }).catch(()=>{});
+      return;
+    }
+    playSilentUnlockBuffer(ctx);
+    runWhistleOscillators(ctx, kind);
   }catch(e){}
 }
 
 function triggerBroadcastWhistle(type="half"){
   const id=`${Date.now()}-${Math.random().toString(36).slice(2,7)}`;
-  const ev={id, type: type==="finish" ? "finish" : "half"};
+  const kind=type==="finish" ? "finish" : "half";
+  const ev={id, type:kind};
   db.whistleEvent=ev;
   lastPlayedWhistleId=id;
   pendingWhistleEvent=null;
-  playWhistleSound(ev.type);
+  playWhistleSound(kind);
 }
 
 function consumeRemoteWhistle(ev){
   if(!ev || typeof ev!=="object" || !ev.id) return;
   if(ev.id===lastPlayedWhistleId) return;
   const ctx=ensureAudioContext();
+  const kind=ev.type==="finish" ? "finish" : "half";
   if(ctx && ctx.state==="running"){
     lastPlayedWhistleId=ev.id;
     pendingWhistleEvent=null;
-    playWhistleSound(ev.type==="finish" ? "finish" : "half");
+    playSilentUnlockBuffer(ctx);
+    runWhistleOscillators(ctx, kind);
   }else{
-    pendingWhistleEvent=ev;
+    pendingWhistleEvent={id:ev.id, type:kind};
+    if(ctx){
+      ctx.resume().then(()=>{
+        if(pendingWhistleEvent && pendingWhistleEvent.id===ev.id){
+          lastPlayedWhistleId=ev.id;
+          pendingWhistleEvent=null;
+          playSilentUnlockBuffer(ctx);
+          runWhistleOscillators(ctx, kind);
+        }
+      }).catch(()=>{});
+    }
+  }
+}
+
+function flushPendingWhistle(ctx){
+  if(pendingWhistleEvent && pendingWhistleEvent.id!==lastPlayedWhistleId){
+    const ev=pendingWhistleEvent;
+    lastPlayedWhistleId=ev.id;
+    pendingWhistleEvent=null;
+    playSilentUnlockBuffer(ctx);
+    runWhistleOscillators(ctx, ev.type==="finish" ? "finish" : "half");
   }
 }
 
 function unlockAudioOnGesture(){
   const ctx=ensureAudioContext();
-  if(ctx && ctx.state==="suspended"){
+  if(!ctx) return;
+  playSilentUnlockBuffer(ctx);
+  if(ctx.state==="running"){
+    flushPendingWhistle(ctx);
+  }else{
     ctx.resume().then(()=>{
-      if(pendingWhistleEvent && pendingWhistleEvent.id!==lastPlayedWhistleId){
-        const ev=pendingWhistleEvent;
-        lastPlayedWhistleId=ev.id;
-        pendingWhistleEvent=null;
-        playWhistleSound(ev.type==="finish" ? "finish" : "half");
-      }
+      playSilentUnlockBuffer(ctx);
+      flushPendingWhistle(ctx);
     }).catch(()=>{});
-  }else if(pendingWhistleEvent && pendingWhistleEvent.id!==lastPlayedWhistleId){
-    const ev=pendingWhistleEvent;
-    lastPlayedWhistleId=ev.id;
-    pendingWhistleEvent=null;
-    playWhistleSound(ev.type==="finish" ? "finish" : "half");
   }
 }
 
+document.addEventListener("touchstart", unlockAudioOnGesture, {passive:true});
 document.addEventListener("pointerdown", unlockAudioOnGesture, {passive:true});
 document.addEventListener("keydown", unlockAudioOnGesture, {passive:true});
 
@@ -970,21 +1003,35 @@ function isPlayerNameTaken(name, ignoreIdx=-1){
 
 function hasPenaltyData(obj=db){
   const pens=Array.isArray(obj.penalties)?obj.penalties:[];
-  return Boolean(obj.penaltiesActive || pens.length>0 || Number(obj.penHomeScore||0)>0 || Number(obj.penAwayScore||0)>0);
+  return Boolean(obj.penaltiesActive || obj.penaltiesFinished || pens.length>0 || Number(obj.penHomeScore||0)>0 || Number(obj.penAwayScore||0)>0);
 }
 
-function formatScoreLine(obj=db){
+function formatScoreLine(obj=db, includePens=true){
   const homeTeam=String(obj.home ?? obj.homeName ?? "Nuestro equipo").trim();
   const awayTeam=String(obj.away ?? obj.awayName ?? "Equipo visitante").trim();
   const hs=Number(obj.homeScore ?? obj.hs ?? 0);
   const as=Number(obj.awayScore ?? obj.as ?? 0);
   const base=`${homeTeam} ${hs} – ${as} ${awayTeam}`;
-  if(hasPenaltyData(obj)){
+  if(includePens && hasPenaltyData(obj)){
     const ph=Number(obj.penHomeScore ?? 0);
     const pa=Number(obj.penAwayScore ?? 0);
     return `${base} (${ph}-${pa} p.)`;
   }
   return base;
+}
+
+function formatShortScore(obj=db){
+  const hs=Number(obj.homeScore ?? obj.hs ?? 0);
+  const as=Number(obj.awayScore ?? obj.as ?? 0);
+  return `${hs} - ${as}`;
+}
+
+function formatPenaltyScoreLine(e){
+  if(e && e.penScoreLine) return String(e.penScoreLine);
+  if(e && e.penHomeScore!==undefined && e.penAwayScore!==undefined){
+    return `${Number(e.penHomeScore||0)} - ${Number(e.penAwayScore||0)}`;
+  }
+  return `${Number(db.penHomeScore||0)} - ${Number(db.penAwayScore||0)}`;
 }
 
 function formatHistoryScoreHeader(h){
@@ -995,6 +1042,25 @@ function formatHistoryScoreHeader(h){
     return `${base} · Penaltis: ${ph} - ${pa}`;
   }
   return base;
+}
+
+function getPenaltySentimentClass(side, outcome){
+  if(side==="home"){
+    return outcome==="goal" ? "pen-positive-text" : "pen-negative-text";
+  }
+  return outcome==="goal" ? "pen-negative-text" : "pen-positive-text";
+}
+
+function renderPenaltyOutcomeHtml(p){
+  const text=p.resultText || "";
+  const cls=getPenaltySentimentClass(p.side, p.outcome);
+  if(cls){
+    return `<span class="${cls}">${esc(text)}</span>`;
+  }
+  if(p.boldResult){
+    return `<strong>${esc(text)}</strong>`;
+  }
+  return esc(text);
 }
 
 function formatTimelineText(rawText){
@@ -1017,6 +1083,7 @@ function formatTimelineText(rawText){
 function getPeriodTag(e){
   if(e.periodLabelText) return e.periodLabelText;
   if(e.isExtraTime){
+    if(Number(e.extraTimePeriods||1)===1) return "Prórroga";
     const ep=Number(e.extraPeriod||1);
     return ep===2 ? "2.ª parte prórroga" : "1.ª parte prórroga";
   }
@@ -1025,32 +1092,42 @@ function getPeriodTag(e){
 
 function formatEventHtml(e){
   const clockTime=e.time || e.date || "--:--";
-  if(e.kind==="penalty"){
+  if(e.kind==="penaltyStart" || e.kind==="penaltyFinish"){
     const header='<b>'+esc(clockTime)+' · Penaltis</b>';
+    const bodyText=formatTimelineText(e.text||"");
+    return header+'<span class="event-body">'+esc(bodyText)+'</span>';
+  }
+  if(e.kind==="penalty"){
+    const penScoreTag=' - <span class="goal-score-inline">'+esc(formatPenaltyScoreLine(e))+'</span>';
+    const header='<b>'+esc(clockTime)+' · Penaltis</b>'+penScoreTag;
     const prefix=`Penalti (${e.teamName || ""}): `;
-    if(e.boldResult){
-      return header+'<span class="event-body">'+esc(prefix)+'<strong>'+esc(e.resultText || "")+'</strong></span>';
-    }
-    return header+'<span class="event-body">'+esc(prefix+(e.resultText || ""))+'</span>';
+    return header+'<span class="event-body">'+esc(prefix)+renderPenaltyOutcomeHtml(e)+'</span>';
   }
   const min=e.minute ?? Math.floor((e.elapsed||0)/60);
   const partLabel=getPeriodTag(e);
+
+  if(e.kind==="goalHome" || e.kind==="goalAway"){
+    const scoreTag=e.scoreLine ? ` - <span class="goal-score-inline">${esc(e.scoreLine)}</span>` : "";
+    const header='<b>'+esc(clockTime)+' - '+min+'\'</b>'+scoreTag+' <small class="muted">('+esc(partLabel)+')</small>';
+    if(e.kind==="goalHome"){
+      const scorerName=stripPlayerNumber(e.player||"");
+      const extraTag=e.isExtraTime ? ' <small class="muted">(Prórroga)</small>' : "";
+      return header+'<span class="event-body"><span class="home-goal-text">Gooooool de '+esc(scorerName)+'</span>'+extraTag+'</span>';
+    }
+    const extraTag=e.isExtraTime ? ' <small class="muted">(Prórroga)</small>' : "";
+    return header+'<span class="event-body"><span class="rival-goal-text">Gol del equipo rival</span>'+extraTag+'</span>';
+  }
+
   const header='<b>'+esc(clockTime)+' - '+min+'\'</b> <small class="muted">('+esc(partLabel)+')</small>';
-  if(e.kind==="goalHome"){
-    const scorerName=stripPlayerNumber(e.player||"");
-    const extraTag=e.isExtraTime ? " (Prórroga)" : "";
-    return header+'<span class="event-body"><strong>Gooooool de '+esc(scorerName)+'</strong>'+esc(extraTag)+'</span>';
-  }
-  if(e.kind==="goalAway"){
-    const extraTag=e.isExtraTime ? " (Prórroga)" : "";
-    return header+'<span class="event-body">Gol del equipo rival'+esc(extraTag)+'</span>';
-  }
   if(e.kind==="break"){
-    const title=e.isExtraTime ? "Descanso prórroga" : "Descanso";
-    return header+'<span class="event-body">'+esc(title)+'\n'+esc(formatScoreLine())+'</span>';
+    const title=e.customTitle || (e.isExtraTime ? "Descanso prórroga" : "Descanso");
+    const scoreStr=e.scoreLine || formatScoreLine(db, false);
+    return header+'<span class="event-body">'+esc(title)+'\n'+esc(scoreStr)+'</span>';
   }
   if(e.kind==="finish"){
-    return header+'<span class="event-body">Finaliza el partido\n'+esc(formatScoreLine())+'</span>';
+    const title=e.customTitle || "Finaliza el partido";
+    const scoreStr=e.scoreLine || formatScoreLine(db, true);
+    return header+'<span class="event-body">'+esc(title)+'\n'+esc(scoreStr)+'</span>';
   }
   const bodyText=formatTimelineText(e.text||"");
   return header+'<span class="event-body">'+esc(bodyText)+'</span>';
@@ -1128,8 +1205,9 @@ function matchMinute(){
 function getCurrentPeriodLabelText(){
   if(db.penaltiesActive) return "Tanda de penaltis";
   if(db.isExtraTime){
-    const ep=Number(db.extraPeriod||1);
     const etDur=normalizeExtraDuration(db.extraTimeDuration);
+    if(normalizeExtraPeriods(db.extraTimePeriods)===1) return "Prórroga · "+etDur+" minutos";
+    const ep=Number(db.extraPeriod||1);
     return (ep===1?"1.ª":"2.ª")+" parte prórroga · "+etDur+" minutos";
   }
   return (db.period===1?"1.ª":"2.ª")+" parte · "+db.duration+" minutos";
@@ -1351,6 +1429,7 @@ function note(t, minuteOverride=null, shouldPersist=true, extra={}){
     period:db.period,
     isExtraTime:Boolean(db.isExtraTime),
     extraPeriod:Number(db.extraPeriod||1),
+    extraTimePeriods:normalizeExtraPeriods(db.extraTimePeriods),
     elapsed:getElapsedSeconds(),
     minute,
     time:nowTimeStr(),
@@ -1777,12 +1856,13 @@ function render(){
     const active=called && db.onField.includes(p);
     const parts=splitPlayerLabel(p);
     const numLabel=parts.num || String(idx+1);
+    const nameLabel=stripPlayerNumber(p);
     const stateClass=!called ? "uncalled" : (active ? "on-field" : "off-field");
     const statusText=!called ? "Desconvocado" : (active ? "En el campo" : "Fuera del campo");
-    if(active){
-      return '<button type="button" class="viewer-num-chip '+stateClass+'" data-viewer-player="'+encodeURIComponent(p)+'" data-viewer-num="'+esc(numLabel)+'" title="Dorsal '+esc(numLabel)+' - '+esc(statusText)+'">'+esc(numLabel)+'</button>';
-    }
-    return '<span class="viewer-num-chip '+stateClass+'" title="Dorsal '+esc(numLabel)+' - '+esc(statusText)+'">'+esc(numLabel)+'</span>';
+    return '<div class="viewer-num-chip '+stateClass+'" title="'+esc(nameLabel)+' ('+esc(statusText)+')">'+
+      '<span class="v-num">'+esc(numLabel)+'</span>'+
+      '<span class="v-name">'+esc(nameLabel)+'</span>'+
+    '</div>';
   }).join("")||'<span class="muted">No hay jugadores en la plantilla.</span>';
 
   $("timeline").innerHTML=db.timeline.length
@@ -1827,24 +1907,6 @@ function render(){
       '</span></div>'
   ).join(""):'<span class="muted">Todavía no hay partidos finalizados.</span>';
 }
-
-$("lineupViewer").addEventListener("click",e=>{
-  if(canEditLive())return;
-  const btn=e.target.closest("[data-viewer-player]");
-  if(!btn)return;
-  const rawPlayer=decodeURIComponent(btn.dataset.viewerPlayer||"");
-  const idx=db.players.indexOf(rawPlayer);
-  if(idx===-1 || !isPlayerCalledUp(rawPlayer) || !db.onField.includes(rawPlayer))return;
-  const parts=splitPlayerLabel(rawPlayer);
-  const numLabel=btn.dataset.viewerNum || parts.num || String(idx+1);
-  const cleanName=stripPlayerNumber(rawPlayer);
-  $("playerPopupNumber").textContent=numLabel;
-  $("playerPopupName").textContent=cleanName;
-  $("playerPopupModal").classList.remove("hidden");
-});
-
-$("closePlayerPopup").onclick=()=>$("playerPopupModal").classList.add("hidden");
-$("playerPopupModal").onclick=e=>{if(e.target===$("playerPopupModal"))$("playerPopupModal").classList.add("hidden")};
 
 function renderConnectionStats(){
   const list=Array.isArray(db.connections)?db.connections:[];
@@ -1896,6 +1958,7 @@ function prepareExtraTime(epNum){
   db.isExtraTime=true;
   db.extraPeriod=epNum===2 ? 2 : 1;
   db.penaltiesActive=false;
+  db.penaltiesFinished=false;
   db.baseElapsed=0;
   db.startedAt=null;
   db.running=false;
@@ -1911,15 +1974,19 @@ function startExtraTimePeriod(epNum){
   db.isExtraTime=true;
   db.extraPeriod=epNum===2 ? 2 : 1;
   db.penaltiesActive=false;
+  db.penaltiesFinished=false;
   db.baseElapsed=0;
   db.startedAt=null;
   db.running=false;
   db.phase="playing";
   const minAtStart=getExtraBaseMinutes();
   const cleanLineup=db.onField.map(p=>stripPlayerNumber(p)).join(", ");
-  const label=db.extraPeriod===2
-    ? "Comienza la segunda parte de la prórroga.\nJugadores que inician: "+cleanLineup
-    : "Comienza la prórroga.\nJugadores que inician: "+cleanLineup;
+  const singleExtra=normalizeExtraPeriods(db.extraTimePeriods)===1;
+  const label=singleExtra
+    ? "Comienza la prórroga.\nJugadores que inician: "+cleanLineup
+    : (db.extraPeriod===2
+        ? "Comienza la segunda parte de la prórroga.\nJugadores que inician: "+cleanLineup
+        : "Comienza la primera parte de la prórroga.\nJugadores que inician: "+cleanLineup);
   note(label, minAtStart, false, {isExtraTime:true, extraPeriod:db.extraPeriod});
   clockStart(true);
 }
@@ -1930,18 +1997,43 @@ function activatePenaltyShootout(){
   db.startedAt=null;
   db.running=false;
   db.penaltiesActive=true;
+  db.penaltiesFinished=false;
   db.phase="penalties";
   ensureTicker();
-  note("Comienza la tanda de penaltis", null, true);
+  db.timeline.unshift({
+    kind:"penaltyStart",
+    text:"Comienza la tanda de penaltis",
+    time:nowTimeStr()
+  });
+  persist();
+  render();
 }
 
 function finalizeCurrentMatch(){
+  const hadPenalties=Boolean(db.penaltiesActive || hasPenaltyData(db));
   stopClock(false);
   db.running=false;
   db.penaltiesActive=false;
+  if(hadPenalties) db.penaltiesFinished=true;
   db.phase="finished";
   triggerBroadcastWhistle("finish");
-  note("Finaliza el partido\n"+formatScoreLine(), null, false, {kind:"finish"});
+  const finalScoreStr=formatScoreLine(db, true);
+
+  if(hadPenalties){
+    const finishTitle="Finaliza la tanda de penaltis";
+    db.timeline.unshift({
+      kind:"penaltyFinish",
+      text:finishTitle+"\n"+finalScoreStr,
+      time:nowTimeStr()
+    });
+  }else{
+    const isSingleExtraEnd=Boolean(db.isExtraTime && normalizeExtraPeriods(db.extraTimePeriods)===1);
+    const isTwoPartSecondExtraEnd=Boolean(db.isExtraTime && normalizeExtraPeriods(db.extraTimePeriods)===2 && Number(db.extraPeriod)===2);
+    const finishTitle=isSingleExtraEnd
+      ? "Final prórroga"
+      : (isTwoPartSecondExtraEnd ? "Finaliza la 2.ª parte de la prórroga" : "Finaliza el partido");
+    note(finishTitle+"\n"+finalScoreStr, null, false, {kind:"finish", customTitle:finishTitle, scoreLine:finalScoreStr});
+  }
 
   const finalPlayerStats={};
   db.players.forEach(p=>{
@@ -1974,20 +2066,28 @@ function openExtraTimeChoiceModal(mode){
   stopClock(false);
   db.running=false;
   triggerBroadcastWhistle("half");
-  const labelText=db.isExtraTime
-    ? (Number(db.extraPeriod)===2 ? "Finaliza la 2.ª parte de la prórroga\n" : "Finaliza la 1.ª parte de la prórroga\n") + formatScoreLine()
-    : "Finaliza el tiempo reglamentario\n" + formatScoreLine();
-  note(labelText, null, true, {isExtraTime:Boolean(db.isExtraTime), extraPeriod:Number(db.extraPeriod||1)});
+  const snapshotScore=formatScoreLine(db, false);
+  const singleExtra=normalizeExtraPeriods(db.extraTimePeriods)===1;
+  const ep=Number(db.extraPeriod||1);
+  const titleText=db.isExtraTime
+    ? (singleExtra ? "Final prórroga" : (ep===2 ? "Finaliza la 2.ª parte de la prórroga" : "Finaliza la 1.ª parte de la prórroga"))
+    : "Finaliza el tiempo reglamentario";
+  const kindType=db.isExtraTime && !singleExtra && ep===1 ? "break" : "finish";
+  note(titleText+"\n"+snapshotScore, null, true, {
+    kind:kindType,
+    customTitle:titleText,
+    isExtraTime:Boolean(db.isExtraTime),
+    extraPeriod:ep,
+    scoreLine:snapshotScore
+  });
 
   const isTied=Number(db.homeScore)===Number(db.awayScore);
-  const canExtra=!db.isExtraTime || (normalizeExtraPeriods(db.extraTimePeriods)===2 && Number(db.extraPeriod)===1);
+  const canExtra=!db.isExtraTime || (!singleExtra && ep===1);
   const canPens=isTied;
-  $("extraTimeChoiceTitle").textContent=mode==="endOfPeriod"
-    ? (db.isExtraTime ? "Final de parte de prórroga" : "Final del tiempo reglamentario")
-    : "Seleccionar prórroga o penaltis";
+  $("extraTimeChoiceTitle").textContent=titleText;
   $("extraTimeChoiceText").textContent=isTied
-    ? `El marcador está empatado (${db.homeScore} - ${db.awayScore}). Elige si hay prórroga, tanda de penaltis o finalizar el partido.`
-    : `Marcador actual: ${db.home} ${db.homeScore} - ${db.awayScore} ${db.away}. No hay tanda de penaltis sin empate.`;
+    ? `Resultado: ${snapshotScore}. El marcador está empatado (${db.homeScore} - ${db.awayScore}). Elige si hay prórroga, tanda de penaltis o finalizar el partido.`
+    : `Resultado: ${snapshotScore}. No hay tanda de penaltis sin empate.`;
   $("choicePrepareExtra").classList.toggle("hidden", !canExtra);
   $("choiceStartPens").classList.toggle("hidden", !canPens);
   $("extraTimeChoiceModal").classList.remove("hidden");
@@ -2016,6 +2116,7 @@ $("extraTimeChoiceModal").onclick=e=>{if(e.target===$("extraTimeChoiceModal"))cl
 // ACCIONES DEL PARTIDO
 $("startBtn").onclick=()=>{
   if(!canEditLive())return;
+  unlockAudioOnGesture();
   if(!db.away) return alert("Introduce el equipo visitante en Crear / configurar.");
   if(db.isExtraTime && !db.running && !db.penaltiesActive && db.phase==="ready"){
     const epToStart=Number(db.extraPeriod)===2 ? 2 : 1;
@@ -2039,10 +2140,12 @@ $("breakBtn").onclick=()=>{
   stopClock(false);
   db.phase="break";
   triggerBroadcastWhistle("half");
+  const breakScore=formatScoreLine(db, false);
   if(db.isExtraTime){
-    note("Descanso prórroga\n"+formatScoreLine(), null, true, {kind:"break", isExtraTime:true, extraPeriod:Number(db.extraPeriod||1)});
+    const title=Number(db.extraPeriod)===1 ? "Descanso prórroga · Finaliza la 1.ª parte de la prórroga" : "Descanso prórroga";
+    note(title+"\n"+breakScore, null, true, {kind:"break", customTitle:title, isExtraTime:true, extraPeriod:Number(db.extraPeriod||1), scoreLine:breakScore});
   }else{
-    note("Descanso\n"+formatScoreLine(), null, true, {kind:"break", isExtraTime:false});
+    note("Descanso\n"+breakScore, null, true, {kind:"break", customTitle:"Descanso", isExtraTime:false, scoreLine:breakScore});
   }
   render();
 };
@@ -2121,6 +2224,10 @@ function recordPenaltyEntry(side, outcome, keeperOverride=""){
     }
   }
 
+  const nextPenHome=Number(db.penHomeScore||0);
+  const nextPenAway=Number(db.penAwayScore||0);
+  const penScoreLine=`${nextPenHome} - ${nextPenAway}`;
+
   const entry={
     shotNumber,
     side,
@@ -2128,8 +2235,9 @@ function recordPenaltyEntry(side, outcome, keeperOverride=""){
     outcome,
     resultText,
     boldResult,
-    penHomeScore:Number(db.penHomeScore||0),
-    penAwayScore:Number(db.penAwayScore||0),
+    penHomeScore:nextPenHome,
+    penAwayScore:nextPenAway,
+    penScoreLine,
     time:nowTimeStr()
   };
   db.penalties.push(entry);
@@ -2137,14 +2245,15 @@ function recordPenaltyEntry(side, outcome, keeperOverride=""){
   db.timeline.unshift({
     kind:"penalty",
     shotNumber,
+    side,
+    outcome,
     teamName,
     resultText,
     boldResult,
+    penHomeScore:nextPenHome,
+    penAwayScore:nextPenAway,
+    penScoreLine,
     time:nowTimeStr(),
-    minute:matchMinute(),
-    period:db.period,
-    isExtraTime:Boolean(db.isExtraTime),
-    extraPeriod:Number(db.extraPeriod||1),
     text:`Penalti (${teamName}): ${resultText}`
   });
 
@@ -2225,17 +2334,19 @@ $("confirmGoal").onclick=()=>{
   const cleanName=stripPlayerNumber(player);
   const inExtra=Boolean(db.isExtraTime);
   db.homeScore++;
-  db.goals.push({team:"home",player:cleanName,minute:matchMinute(),isExtraTime:inExtra});
+  const currentScore=formatShortScore(db);
+  db.goals.push({team:"home",player:cleanName,minute:matchMinute(),isExtraTime:inExtra,scoreLine:currentScore});
   $("goalModal").classList.add("hidden");
-  note("Gooooool de "+cleanName+(inExtra?" (Prórroga)":""), null, true, {kind:"goalHome", player:cleanName, isExtraTime:inExtra});
+  note("Gooooool de "+cleanName+(inExtra?" (Prórroga)":""), null, true, {kind:"goalHome", player:cleanName, isExtraTime:inExtra, scoreLine:currentScore});
 };
 
 $("awayPlus").onclick=()=>{
   if(!canEditLive() || !db.running || db.penaltiesActive)return;
   const inExtra=Boolean(db.isExtraTime);
   db.awayScore++;
-  db.goals.push({team:"away",player:"Equipo rival",minute:matchMinute(),isExtraTime:inExtra});
-  note("Gol del equipo rival"+(inExtra?" (Prórroga)":""), null, true, {kind:"goalAway", isExtraTime:inExtra});
+  const currentScore=formatShortScore(db);
+  db.goals.push({team:"away",player:"Equipo rival",minute:matchMinute(),isExtraTime:inExtra,scoreLine:currentScore});
+  note("Gol del equipo rival"+(inExtra?" (Prórroga)":""), null, true, {kind:"goalAway", isExtraTime:inExtra, scoreLine:currentScore});
 };
 $("homeMinus").onclick=()=>removeGoalWithConfirm("home");
 $("awayMinus").onclick=()=>removeGoalWithConfirm("away");
@@ -2623,25 +2734,36 @@ $("usersList").onclick=e=>{
   render();
 };
 
-function getHistoryGoalsWithScore(h){
+function getHistoryOrderedGoals(h){
   const goals=Array.isArray(h.goals)?h.goals:[];
   let runningHome=0;
   let runningAway=0;
-  return goals.map(g=>{
+  const enriched=goals.map((g, idx)=>{
     if(g.team==="away") runningAway++;
     else runningHome++;
     const playerLabel=g.team==="away" ? "Equipo rival" : stripPlayerNumber(g.player);
-    const extraSuffix=g.isExtraTime ? " (Prórroga)" : "";
+    const isExtra=Boolean(g.isExtraTime);
+    const extraSuffix=isExtra ? " (Prórroga)" : "";
+    const scoreAtGoal=g.scoreLine || `${runningHome} - ${runningAway}`;
     return {
       ...g,
-      scoreBeforeGoal: `${runningHome} - ${runningAway}`,
+      _origIdx: idx,
+      isExtraTime: isExtra,
+      scoreBeforeGoal: scoreAtGoal,
       playerLabel,
       extraSuffix
     };
   });
+  const regularGoals=enriched.filter(g=>!g.isExtraTime);
+  const extraGoals=enriched.filter(g=>g.isExtraTime);
+  return {
+    regularGoals,
+    extraGoals,
+    allOrdered: [...regularGoals, ...extraGoals]
+  };
 }
 
-function getHistoryPenaltiesWithScore(h){
+function getHistoryPenaltiesOrdered(h){
   const pens=Array.isArray(h.penalties)?h.penalties:[];
   let runningHome=0;
   let runningAway=0;
@@ -2666,21 +2788,28 @@ function buildMatchChronicleText(h){
     `${h.home} ${h.hs} - ${h.as} ${h.away}` + (hasPenaltyData(h) ? ` · Penaltis: ${Number(h.penHomeScore||0)} - ${Number(h.penAwayScore||0)}` : ""),
     `Fecha: ${h.date}`
   ];
-  const enrichedGoals=getHistoryGoalsWithScore(h);
-  lines.push("", "Goles (partido y prórroga):");
-  if(enrichedGoals.length){
-    enrichedGoals.forEach(g=>{
-      lines.push(`- ${g.scoreBeforeGoal} · ${g.playerLabel}${g.extraSuffix} (${g.minute}')`);
+  const {regularGoals, extraGoals}=getHistoryOrderedGoals(h);
+  lines.push("", "Goles del partido:");
+  if(regularGoals.length){
+    regularGoals.forEach(g=>{
+      lines.push(`- ${g.scoreBeforeGoal} · ${g.playerLabel} (${g.minute}')`);
     });
   }else{
     lines.push("- Sin goles registrados.");
   }
-  const enrichedPens=getHistoryPenaltiesWithScore(h);
+  if(extraGoals.length){
+    lines.push("", "Goles en la prórroga:");
+    extraGoals.forEach(g=>{
+      lines.push(`- ${g.scoreBeforeGoal} · ${g.playerLabel} (${g.minute}')`);
+    });
+  }
+  const orderedPens=getHistoryPenaltiesOrdered(h);
   if(hasPenaltyData(h)){
     lines.push("", `Tanda de penaltis (${Number(h.penHomeScore||0)} - ${Number(h.penAwayScore||0)}):`);
-    if(enrichedPens.length){
-      [...enrichedPens].reverse().forEach(p=>{
-        lines.push(`- ${p.penScoreLabel} · ${p.teamName} | ${p.resultText}`);
+    if(orderedPens.length){
+      orderedPens.forEach((p, idx)=>{
+        const shotNum=p.shotNumber || (idx+1);
+        lines.push(`- #${shotNum} · ${p.penScoreLabel} · ${p.teamName} | ${p.resultText}`);
       });
     }else{
       lines.push("- Sin lanzamientos registrados.");
@@ -2694,33 +2823,35 @@ $("historyList").onclick=e=>{
   if(det){
     const h=db.history[+det.dataset.detail];
     $("detailTitle").textContent=formatHistoryScoreHeader(h);
-    const enrichedGoals=getHistoryGoalsWithScore(h);
-    const goalsHtml=enrichedGoals.length
-      ?enrichedGoals.map(g=>{
-          const extraBadge=g.isExtraTime ? ' <small class="muted">(Prórroga)</small>' : "";
-          return `<div class="stat-row"><span><b>${esc(g.scoreBeforeGoal)}</b> · ${esc(g.playerLabel)}${extraBadge}</span><b>${g.minute}'</b></div>`;
-        }).join("")
-      :'<span class="muted">Sin goles registrados.</span>';
+    const {regularGoals, extraGoals}=getHistoryOrderedGoals(h);
 
-    const enrichedPens=getHistoryPenaltiesWithScore(h);
-    const reversedPens=[...enrichedPens].reverse();
+    const regularGoalsHtml=regularGoals.length
+      ?regularGoals.map(g=>`<div class="stat-row"><span><b>${esc(g.scoreBeforeGoal)}</b> · ${esc(g.playerLabel)}</span><b>${g.minute}'</b></div>`).join("")
+      :'<span class="muted">Sin goles registrados en el partido.</span>';
+
+    const extraGoalsHtml=extraGoals.length
+      ?`<hr><h3>Goles en la prórroga</h3>` + extraGoals.map(g=>`<div class="stat-row"><span><b>${esc(g.scoreBeforeGoal)}</b> · ${esc(g.playerLabel)} <small class="muted">(Prórroga)</small></span><b>${g.minute}'</b></div>`).join("")
+      :"";
+
+    const orderedPens=getHistoryPenaltiesOrdered(h);
     const pensHtml=hasPenaltyData(h)
       ? `<hr><h3>Tanda de penaltis (${Number(h.penHomeScore||0)} - ${Number(h.penAwayScore||0)})</h3>` + (
-          reversedPens.length
-            ? reversedPens.map(p=>{
-                const resHtml=p.boldResult ? `<strong>${esc(p.resultText)}</strong>` : esc(p.resultText);
-                return `<div class="pen-detail-row"><span><b>${esc(p.penScoreLabel)}</b> · ${esc(p.teamName)}</span><span class="pen-detail-outcome">${resHtml}</span></div>`;
+          orderedPens.length
+            ? orderedPens.map((p, idx)=>{
+                const shotNum=p.shotNumber || (idx+1);
+                return `<div class="pen-detail-row"><span><b>#${shotNum}</b> · <b>${esc(p.penScoreLabel)}</b> · ${esc(p.teamName)}</span><span class="pen-detail-outcome">${renderPenaltyOutcomeHtml(p)}</span></div>`;
               }).join("")
             : '<span class="muted">Sin lanzamientos registrados.</span>'
         )
       : "";
 
-    const tlHtml=(h.timeline||[]).length
-      ?(h.timeline||[]).map(ev=>`<div class="event">${formatEventHtml(ev)}</div>`).join("")
+    const orderedTimeline=[...(h.timeline||[])].reverse();
+    const tlHtml=orderedTimeline.length
+      ?orderedTimeline.map(ev=>`<div class="event">${formatEventHtml(ev)}</div>`).join("")
       :'<span class="muted">Sin línea de tiempo.</span>';
 
     activeDetailChronicle=buildMatchChronicleText(h);
-    $("detailBody").innerHTML=`<p class="muted">${esc(h.date)}</p><h3>Goles (partido y prórroga)</h3>${goalsHtml}${pensHtml}<hr><h3>Cronología</h3><div class="timeline">${tlHtml}</div>`;
+    $("detailBody").innerHTML=`<p class="muted">${esc(h.date)}</p><h3>Goles del partido</h3>${regularGoalsHtml}${extraGoalsHtml}${pensHtml}<hr><h3>Cronología</h3><div class="timeline">${tlHtml}</div>`;
     $("detailModal").classList.remove("hidden");
     return;
   }
